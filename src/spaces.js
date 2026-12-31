@@ -132,7 +132,11 @@ export function spaces(directory, voice, clock = Date.now) {
       if (state.active?.source === 'openrouter' && !usableStep(state.active.step, state.active.task)) {
         state.active = {
           ...state.active,
-          step: stepFor(state.active, state.active.seconds === 30 ? { done: false } : null).step,
+          step: stepFor(
+            state.active,
+            state.active.seconds === 30 ? { done: false } : null,
+            state.active.language,
+          ).step,
           source: 'fallback',
         }
       }

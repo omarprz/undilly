@@ -8,14 +8,13 @@ self.addEventListener('push', (e) => {
         cache: 'no-store',
         redirect: 'error',
       }).catch(() => null)
-      if (!response?.ok || !(await response.json()).enabled) return
+      if (!response?.ok) return
+      const reminder = await response.json()
+      if (!reminder.enabled) return
       const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       for (const tab of tabs) tab.postMessage({ id, at })
       await self.registration.showNotification('Undilly', {
-        body:
-          count > 1
-            ? '¿Cómo van tus tareas? Tienes pendientes por revisar.'
-            : '¿Cómo va tu tarea? Cuéntame si ya terminaste o necesitas más tiempo.',
+        body: count > 1 ? reminder.many : reminder.one,
         tag: 'undilly-check',
         data: { id },
         icon: '/logo.svg',

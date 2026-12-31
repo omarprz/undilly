@@ -31,7 +31,7 @@ const fs = require('node:fs'),
         '--use-fake-device-for-media-stream',
       ],
     })
-    const p = await b.newPage({ viewport: { width: 1280, height: 860 } })
+    const p = await b.newPage({ locale: 'es-MX', viewport: { width: 1280, height: 860 } })
     p.setDefaultTimeout(8000)
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))

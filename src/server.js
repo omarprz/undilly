@@ -1,3 +1,4 @@
+import { languages, supported, translator, detectLanguage } from './i18n.js'
 import { guardResponse, risk, invalidOutput, requireSafe } from './safety.js'
 import { examples } from './examples.js'
 import { spaces, empty, sendReminders } from './spaces.js'
@@ -19,6 +20,11 @@ import { propose, obstacles, usableStep } from './coach.js'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const files = {
   '/': 'public/index.html',
+  '/language.js': 'public/language.js',
+  '/i18n.js': 'src/i18n.js',
+  ...Object.fromEntries(
+    Object.keys(languages).map((code) => ['/locales/' + code + '.json', 'src/locales/' + code + '.json']),
+  ),
   '/bosque.svg': 'public/bosque.svg',
   '/montanas.svg': 'public/montanas.svg',
   '/desierto.svg': 'public/desierto.svg',
@@ -42,6 +48,7 @@ const files = {
   '/serif.woff2': 'node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-italic.woff2',
 }
 const mime = {
+  json: 'application/json',
   html: 'text/html; charset=utf-8',
   js: 'text/javascript',
   css: 'text/css',
@@ -84,6 +91,9 @@ export function createApp({
   const sessions = spaces(directory, voice, clock)
   const usage = allowance(directory, clock)
   const server = createServer(async (req, res) => {
+    const requested = req.headers['x-undilly-language']
+    const language = supported(requested) ? requested : 'es'
+    const tr = translator(language)
     const json = (d, status = 200) => {
       res.writeHead(status, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify(d))
@@ -128,7 +138,16 @@ export function createApp({
         const task = state.tasks.find(
           (t) => t.id === req.headers['x-undilly-reminder'] && !t.completed && !t.sample,
         )
-        return json({ enabled: !!task && push.enabled() })
+        const choice = req.headers.cookie?.match(/(?:^|;\s*)undilly_lang=([a-z]+)(?:;|$)/)?.[1]
+        const browser = detectLanguage(
+          (req.headers['accept-language'] || '').split(',').map((tag) => tag.trim().split(';')[0]),
+        )
+        const notification = translator(supported(choice) ? choice : browser)
+        return json({
+          enabled: !!task && push.enabled(),
+          one: notification('push.one'),
+          many: notification('push.many'),
+        })
       }
       if (initial) {
         const info = await api.info()
@@ -168,13 +187,13 @@ export function createApp({
           )
           quota('dictation')
         } else quota()
-        if (!audio && invalidOutput(text)) return json(guardResponse(risk(text) || 'output'), 422)
+        if (!audio && invalidOutput(text)) return json(guardResponse(risk(text) || 'output', language), 422)
         if (audio) usage.reserve(key, 'audio')
         try {
           if (audio) {
-            const transcript = await api.listen(data, type)
+            const transcript = await api.listen(data, type, language)
             const guard = risk(transcript)
-            return json(guard ? guardResponse(guard) : { transcript })
+            return json(guard ? guardResponse(guard, language) : { transcript })
           }
           return json(await voice.speak(text, resolveCompanion(state.profile).voice.id, key))
         } catch (err) {
@@ -245,7 +264,7 @@ export function createApp({
           ? {
               tarea: active.target || active.task,
               pasoActual: active.step,
-              obstáculo: obstacles[active.block],
+              obstáculo: tr('obstacle.' + active.block),
               segundos: active.seconds,
             }
           : task
@@ -253,11 +272,11 @@ export function createApp({
             : {}
         const motive = adjust ? active.why : task?.motive || state.profile.goal || ''
         const guard = risk(...turns.map((t) => t.content), project, motive, ...Object.values(context))
-        if (guard) return json(guardResponse(guard))
+        if (guard) return json(guardResponse(guard, language))
         quota()
         usage.reserve(key, 'text')
         const startedAt = performance.now()
-        const answer = await dialogue(api, turns, project, data.voice === true, motive, context)
+        const answer = await dialogue(api, turns, project, data.voice === true, motive, context, language)
         res.setHeader('Server-Timing', 'chat;dur=' + Math.round(performance.now() - startedAt))
         if (adjust && (!usableStep(answer.step, context.tarea) || answer.step === active.step))
           answer.step = ''
@@ -325,7 +344,7 @@ export function createApp({
           block: data.block,
           ai: data.ai === true,
         }
-        requireThat(typeof input.block === 'string' && Object.hasOwn(obstacles, input.block))
+        requireThat(typeof input.block === 'string' && obstacles.includes(input.block))
         const linked = forProject(state.tasks, input.task).find((t) => t.id === data.taskId)
         if (data.taskId) requireThat(linked, 409)
         if (linked) {
@@ -344,13 +363,13 @@ export function createApp({
           quota()
           usage.reserve(key, 'text')
         }
-        const plan = await propose(input, history, api)
+        const plan = await propose(input, history, api, language)
         return json(
           save(
             {
               reached: reopen(input.task),
               tasks,
-              active: { ...input, ...plan, id: randomUUID(), started: null },
+              active: { ...input, ...plan, language, id: randomUUID(), started: null },
             },
             revision,
           ),
@@ -360,16 +379,26 @@ export function createApp({
       if (url === '/api/smaller') {
         requireThat(active.started && active.seconds > 30, 409)
         const target = active.target || active.task
-        const step = /presentaci[oó]n|diapositiva/i.test(target)
-          ? 'Escribe un título provisional para la primera diapositiva.'
-          : /caminar|ejercicio|correr/i.test(target)
-            ? 'Deja tus tenis junto a la puerta.'
-            : /proveedor|catálogo/i.test(target)
-              ? 'Anota el nombre de un proveedor al que podrías escribir.'
-              : 'Completa esta frase en una nota. «Para empezar, solo necesito…»'
+        const step = /presentaci[oó]n|diapositiva|presentation|slide/i.test(target)
+          ? tr('smaller.slide')
+          : /caminar|ejercicio|correr|walk|exercise|run|gym/i.test(target)
+            ? tr('smaller.shoes')
+            : /proveedor|catálogo|supplier|catalog/i.test(target)
+              ? tr('smaller.supplier')
+              : tr('smaller.start')
         return json(
           save(
-            { active: { ...active, id: randomUUID(), step, source: 'rules', seconds: 30, started: null } },
+            {
+              active: {
+                ...active,
+                language,
+                id: randomUUID(),
+                step,
+                source: 'rules',
+                seconds: 30,
+                started: null,
+              },
+            },
             revision,
           ),
         )
@@ -378,7 +407,7 @@ export function createApp({
         requireThat(!active.started, 409)
         const step = field(data.step, 160, true)
         requireThat(usableStep(step, active.target || active.task), 422)
-        return json(save({ active: { ...active, step, source: 'conversation' } }, revision))
+        return json(save({ active: { ...active, language, step, source: 'conversation' } }, revision))
       }
       if (url === '/api/start') {
         requireThat(!active.started, 409)
@@ -406,7 +435,7 @@ export function createApp({
       }
       json({ error: 'not found' }, 404)
     } catch (e) {
-      if (e.guard && !res.headersSent) return json(guardResponse(e.guard), 422)
+      if (e.guard && !res.headersSent) return json(guardResponse(e.guard, language), 422)
       if (!res.headersSent) json({ error: e.message === 'daily' ? 'daily' : 'request' }, e.status || 500)
     }
   })

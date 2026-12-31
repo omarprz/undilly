@@ -2685,3 +2685,77 @@ button.station:hover .pinFace {
   border: 0;
   background: white;
 }
+
+/* The language switch stays visible beside settings. On narrow screens, navigation has its own row. */
+.headerActions,
+.languageControl,
+#languages {
+  display: flex;
+  align-items: center;
+}
+.headerActions {
+  gap: 12px;
+}
+.languageControl {
+  gap: 7px;
+}
+#languages {
+  padding: 3px;
+  background: #eeece7;
+  border-radius: 30px;
+}
+#languages button {
+  padding: 0;
+  min-width: 40px;
+  min-height: 36px;
+  font-size: 13px;
+  border-radius: 24px;
+  font-weight: 800;
+  color: var(--dim);
+}
+#languages [aria-pressed='true'] {
+  background: #623acb;
+  color: #fff;
+}
+#languageBeta {
+  padding: 4px 8px;
+  border-radius: 14px;
+  background: #eee8ff;
+  color: #512da5;
+  font-weight: 800;
+  font-size: 12px;
+}
+@media (max-width: 720px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding: 14px 0;
+  }
+  header nav {
+    position: static;
+    transform: none;
+    order: 3;
+    width: 100%;
+  }
+  header nav button {
+    flex: 1;
+  }
+  .headerActions {
+    gap: 6px;
+  }
+  .languageControl {
+    gap: 4px;
+  }
+  #languages button {
+    min-width: 36px;
+  }
+}
+@media (max-width: 345px) {
+  #languageBeta {
+    padding: 4px 5px;
+  }
+  .logo {
+    font-size: 18px;
+  }
+}

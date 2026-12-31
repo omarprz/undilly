@@ -34,7 +34,7 @@ export function wav(frames, rate) {
 // Only apply to speech recognizer output. The editor keeps the unfiltered
 // original available until the next edit. Never rewrite the typed prefix.
 export function reviewDictation(text) {
-  const promo = /(?:^|(?<=[.!?…]))\s*¡?suscr[ií]bete(?: al canal)?[!.]+(?=\s|$)/giu
+  const promo = /(?:^|(?<=[.!?…]))\s*(?:¡?suscr[ií]bete(?: al canal)?|subscribe to (?:my|the) channel)[!.]+(?=\s|$)/giu
   const goodbye = /¡adi[oó]s!/giu
   const repeated = (text.match(goodbye) || []).length > 1
   let result = text.replace(promo, ' ')

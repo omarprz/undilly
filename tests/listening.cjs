@@ -70,7 +70,7 @@ const fs = require('node:fs'),
         '--use-file-for-fake-audio-capture=' + file,
       ],
     })
-    const p = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    const p = await browser.newPage({ locale: 'es-MX', viewport: { width: 390, height: 844 } })
     p.setDefaultTimeout(9500)
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))

@@ -1,12 +1,13 @@
+import { translator } from './i18n.js'
 import { guardResponse, invalidOutput, refused, risk } from './safety.js'
 // An obstacle is context for the coach, not a task the user chose.
 const uncertain = (text) =>
-  /(?:^|\s)(?:no s[eé]|no puedo|no tengo|me cuesta|me frena|me da miedo|pero|aunque|porque)(?=[\s,.:;!?]|$)/iu.test(
+  /(?:^|\s)(?:i (?:can['’]t|cannot|don['’]t|am stuck)|i['’]m stuck|but|because|not sure|no s[eé]|no puedo|no tengo|me cuesta|me frena|me da miedo|pero|aunque|porque)(?=[\s,.:;!?]|$)/iu.test(
     text,
   )
 
 // Keep an explicit decision even if the model suggests scheduling it instead.
-function chosenAction(turns) {
+function chosenAction(turns, language) {
   for (const { role, content } of [...turns].reverse()) {
     if (role !== 'user') continue
     const clean = content
@@ -16,6 +17,23 @@ function chosenAction(turns) {
         /\s+(?:en|dentro de)\s+(?:\d{1,4}|una?|dos|tres|media)\s*(?:minutos?|min|horas?|h|d[ií]as?)$/iu,
         '',
       )
+    if (language === 'en') {
+      const action = clean.replace(
+        /\s+in\s+(?:\d{1,4}|an?|one|two|three|half an?)\s*(?:minutes?|mins?|hours?|hrs?|days?)$/i,
+        '',
+      )
+      const match = action.match(
+        /^(?:i(?: will|['’]ll| decided to| am going to|['’]m going to| want to)|my next step is to)\s+([a-z]+\s+[^.!?]{1,145})$/i,
+      )
+      if (
+        match &&
+        !uncertain(match[1]) &&
+        !/^(?:try|think|decide|stop|wait|be|know|learn|understand)\b/i.test(match[1])
+      )
+        return match[1][0].toUpperCase() + match[1].slice(1)
+      if (!/^(?:yes|ok|in |within |tomorrow|\d)/i.test(clean)) break
+      continue
+    }
     const match = clean.match(
       /(?:^|[.,:]\s*)(?:ya decidí|decidí|voy a|mi siguiente paso (?:es|sería)|quiero|me propongo)\s*[:,]?\s*((?:[\p{L}]+(?:ar|er|ir))\s+[^.!?]{1,145})$/iu,
     )
@@ -31,18 +49,27 @@ function chosenAction(turns) {
   }
   return ''
 }
-export async function dialogue(api, turns, project, voice = false, motive = '', context = {}) {
+export async function dialogue(
+  api,
+  turns,
+  project,
+  voice = false,
+  motive = '',
+  context = {},
+  language = 'es',
+) {
+  const tr = translator(language)
   const guard = risk(...turns.map((t) => t.content), project, motive, ...Object.values(context))
-  if (guard) return guardResponse(guard)
-  const choice = chosenAction(turns)
+  if (guard) return guardResponse(guard, language)
+  const choice = chosenAction(turns, language)
   const decision = choice && !invalidOutput(choice) ? choice : ''
   let received = false
   let result
   try {
-    result = await api.chat(turns, project, voice, motive, context)
+    result = await api.chat(turns, project, voice, motive, context, language)
     received = true
   } catch (error) {
-    if (error instanceof SyntaxError) return guardResponse('output')
+    if (error instanceof SyntaxError) return guardResponse('output', language)
   }
   if (received) {
     const reply = result?.reply
@@ -59,7 +86,7 @@ export async function dialogue(api, turns, project, voice = false, motive = '', 
       refused(reply) ||
       refused(step)
     )
-      return guardResponse('output')
+      return guardResponse('output', language)
     // An empty step is intentional. Never turn a refusal or question into a task.
     const suggested = step.trim() && !uncertain(step) ? step.trim() : ''
     return {
@@ -71,28 +98,24 @@ export async function dialogue(api, turns, project, voice = false, motive = '', 
   if (context.pasoActual) {
     const step =
       decision ||
-      (/presentaci[oó]n|diapositiva/i.test(context.tarea)
-        ? 'Anota en el celular una idea que quieres que recuerde tu público.'
-        : 'Anota lo primero que puedes hacer con lo que tienes a mano.')
+      (/presentation|slides?|presentaci[oó]n|diapositiva/i.test(context.tarea)
+        ? tr('dialogue.slide')
+        : tr('dialogue.small'))
     return {
-      reply: '¿Te sirve este cambio? También puedes decirme qué paso prefieres.',
+      reply: tr('dialogue.change'),
       step,
       local: true,
     }
   }
   const user = turns.filter((x) => x.role === 'user')
   const text = user.map((x) => x.content).join(' ')
-  const presentation = /presentaci[oó]n|diapositiva/i.test(text + ' ' + project)
-  const step = presentation ? 'Escribir la idea principal de la presentación' : ''
+  const presentation = /presentation|slides?|presentaci[oó]n|diapositiva/i.test(text + ' ' + project)
+  const step = presentation ? tr('dialogue.mainIdea') : ''
   const replies = [
-    presentation
-      ? 'Pensemos en quien verá tu presentación. ¿Qué te gustaría que hiciera después de verla?'
-      : 'Imagina que ya lo lograste. ¿Qué resultado concreto te gustaría ver?',
-    '¿Qué te está frenando ahora mismo? Puede ser una duda, falta de tiempo o algo que aún no tienes claro.',
-    presentation
-      ? 'Prueba contar la idea en una frase, como si hablaras con una sola persona. ¿Te sirve como primer paso o prefieres otro?'
-      : 'Prueba con una versión sencilla que puedas mejorar después. ¿Qué parte podrías empezar hoy?',
-    'Elige una acción que dependa de ti. Puedes editarla antes de guardarla. ¿Qué te indicará que está terminada?',
+    presentation ? tr('dialogue.audience') : tr('dialogue.result'),
+    tr('dialogue.blocked'),
+    presentation ? tr('dialogue.sentence') : tr('dialogue.simple'),
+    tr('dialogue.control'),
   ]
   return { reply: replies[Math.min(user.length - 1, 3)], step: decision || step, local: true }
 }

@@ -12,7 +12,7 @@
     "check": "node scripts/check.js",
     "voice:reset": "bash scripts/voice-reset.sh",
     "sprite:deploy": "bash scripts/deploy.sh",
-    "test:ui": "node tests/ui.cjs && node tests/timeline.cjs && node tests/listening.cjs && node tests/planner.cjs && node tests/navigation.cjs && node tests/spaces.cjs && node tests/map.cjs",
+    "test:ui": "node tests/ui.cjs && node tests/timeline.cjs && node tests/listening.cjs && node tests/planner.cjs && node tests/navigation.cjs && node tests/spaces.cjs && node tests/map.cjs && node tests/language.cjs",
     "dev:sprite": "fly sprites proxy -o personal -s undilly 4174:8080",
     "mi-espacio": "bash scripts/owner.sh"
   },

@@ -1,3 +1,4 @@
+import { translator, sampleText } from './i18n.js'
 // Old sessions only have a task title. Use one identity rule for the
 // timeline, the resume button, and the coach, without rewriting records.
 export function projectKey(task) {
@@ -49,7 +50,7 @@ export function suggestion(text) {
   const raw = text
     .trim()
     .replace(
-      /^(?:Una cosa a la vez|Hagamos una versión de prueba, sin corregir|Empieza por lo más pequeño|Silencia las notificaciones un momento|Haz solo lo que te alcance y descansa cuando quieras|Vamos a hacerlo más pequeño\. Solo 30 segundos)\.\s*/i,
+      /^(?:One thing at a time|Let’s make a rough draft without editing|Start with the smallest part|Mute notifications for a moment|Do what you can and rest whenever you need to|Una cosa a la vez|Hagamos una versión de prueba, sin corregir|Empieza por lo más pequeño|Silencia las notificaciones un momento|Haz solo lo que te alcance y descansa cuando quieras|Vamos a hacerlo más pequeño\. Solo 30 segundos)\.\s*/i,
       '',
     )
     .replace(/^Retoma el paso que elegiste la última vez\.\s*/i, '')
@@ -87,28 +88,32 @@ export function goals(state) {
   }
   return [...byKey.values()]
 }
-export function trail(goal) {
+export function trail(goal, tr = translator()) {
   const steps = goal.advances.map(({ record, index }) => ({
     kind: 'done',
     index,
-    title: record.progress || suggestion(record.step),
+    title: sampleText(record.progress || suggestion(record.step), record.completedTask && goal.sample, tr),
     time: record.ended,
-    label: record.completedTask ? 'Tarea completada' : record.progress ? 'Avance guardado' : 'Paso sugerido',
+    label: record.completedTask
+      ? tr('history.complete')
+      : record.progress
+        ? tr('finish.saved')
+        : tr('history.suggestion'),
   }))
   if (goal.active && !goal.active.taskId)
-    steps.push({ kind: 'active', title: goal.active.step, label: 'En curso' })
+    steps.push({ kind: 'active', title: goal.active.step, label: tr('history.active') })
   for (const t of goal.pending) {
     const running = goal.active?.taskId === t.id
     steps.push({
       kind: running ? 'active' : 'task',
       id: t.id,
-      title: t.title,
+      title: sampleText(t.title, t.sample, tr),
       time: t.due,
-      label: running ? 'En curso' : 'Tarea pendiente',
+      label: running ? tr('history.active') : tr('map.pendingTask'),
     })
   }
   const current = goal.advances.length
   if (!goal.reached && steps.length === current)
-    steps.push({ kind: 'new', label: 'Siguiente paso', title: goal.next || '¿Qué te acercaría a tu meta?' })
+    steps.push({ kind: 'new', label: tr('history.next'), title: goal.next || tr('map.nextQuestion') })
   return { steps, current: goal.reached ? steps.length : current }
 }

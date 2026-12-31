@@ -1,3 +1,5 @@
+import { code, locale, tr, setLanguage } from './language.js'
+import { sampleText } from './i18n.js'
 import { workspace, deadline, dateValue, fmt, icon } from './workspace.js'
 import { reminder, hintMinutes } from './schedule.js'
 import { routeView } from './route.js'
@@ -22,7 +24,7 @@ async function showAvatar(avatar) {
     unmountAvatar = module.mount(el, face)
   } catch {
     currentRenderer = null
-    el.title = 'Vista simple sin WebGL'
+    el.title = tr('avatar.simple')
   }
 }
 let unmountAvatar
@@ -58,12 +60,12 @@ let state,
   voiceFrame,
   token = 0,
   notifier
-const obstacles = {
-  lost: 'No sé por dónde empezar',
-  perfect: 'Quiero que salga perfecto',
-  distracted: 'Me distraigo',
-  tired: 'Tengo poca energía',
-}
+const obstacles = () => ({
+  lost: tr('obstacle.lost'),
+  perfect: tr('obstacle.perfect'),
+  distracted: tr('obstacle.distracted'),
+  tired: tr('obstacle.tired'),
+})
 const available = (name) => state.info.connected.includes(name)
 function toast(s) {
   clearTimeout(notifier)
@@ -83,7 +85,7 @@ function toast(s) {
   notifier = setTimeout(() => ($('notice').hidden = true), 4500)
 }
 async function call(path, data, audio = false, signal) {
-  const headers = { 'X-Undilly': '1' }
+  const headers = { 'X-Undilly': '1', 'X-Undilly-Language': code }
   if (state?.space) headers['X-Undilly-Space'] = state.space.id
   const options = { headers, signal: AbortSignal.timeout(25000) }
   if (data) {
@@ -95,7 +97,7 @@ async function call(path, data, audio = false, signal) {
   if (signal) options.signal = AbortSignal.any([signal, options.signal])
   const response = await fetch('/api/' + path, options)
   if (response.status === 401 && state?.space) {
-    document.body.textContent = 'Cambiando de sesión…'
+    document.body.textContent = tr('session.switching')
     location.replace('/')
     throw Error('401')
   }
@@ -117,12 +119,12 @@ async function call(path, data, audio = false, signal) {
 function mood(name) {
   face.mood = name
   $('mood').textContent = {
-    idle: 'Aquí contigo',
-    focus: 'En foco',
-    happy: '¡Lo lograste!',
-    listening: 'Te escucho',
-    thinking: 'Pensando…',
-    talking: 'Hablando',
+    idle: tr('mood.idle'),
+    focus: tr('mood.focus'),
+    happy: tr('mood.happy'),
+    listening: tr('mood.listening'),
+    thinking: tr('mood.thinking'),
+    talking: tr('mood.talking'),
   }[name]
 }
 // Highlight the existing words without hiding the rest of the instruction.
@@ -180,25 +182,24 @@ function silence() {
   }
   cancelAnimationFrame(voiceFrame)
   const speaker = document.querySelector('[data-do=speak]')
-  speaker.title = available('elevenlabs') ? 'Escuchar este mensaje' : 'Lectura no disponible'
+  speaker.title = available('elevenlabs') ? tr('voice.listen') : tr('voice.unavailable')
   speaker.setAttribute('aria-label', speaker.title)
   face.speaking = false
   face.letter = ''
   mood(state?.active?.started ? 'focus' : 'idle')
 }
 
-const sample = 'Hola, soy Undilly.'
 let autoVoice = false
 function voiceLabel() {
   if (!state) return
-  $('voiceStatus').textContent = autoVoice ? 'Lectura activa' : 'Ajustes de voz'
-  $('voiceStatus').title = 'Ajustes de voz'
+  $('voiceStatus').textContent = autoVoice ? tr('voice.reading') : tr('voice.settings')
+  $('voiceStatus').title = tr('voice.settings')
   const speaker = document.querySelector('[data-do=speak]')
   speaker.title = face.speaking
-    ? 'Detener audio'
+    ? tr('voice.stop')
     : available('elevenlabs')
-      ? 'Escuchar este mensaje'
-      : 'Lectura no disponible'
+      ? tr('voice.listen')
+      : tr('voice.unavailable')
   speaker.setAttribute('aria-label', speaker.title)
 }
 function spokenText() {
@@ -206,37 +207,35 @@ function spokenText() {
   if (view === 'chat' && chat?.turns.length) return chat.turns.at(-1).content
   return a && !a.started && view === 'focus' ? a.step : $('message').textContent
 }
-const chars = (n) => n.toLocaleString('es-MX')
+const chars = (n) => n.toLocaleString(locale)
 function demoNotice() {
   const { limit, remaining } = state.budget
   const visitor = state.budget.visitor
+
   if (visitor && visitor.limit - visitor.used <= limit - state.budget.used) {
     return (
-      'Límite de voz en DEMO · ' +
-      chars(visitor.limit) +
-      ' caracteres por sesión. ' +
-      (remaining
-        ? 'Quedan ' + chars(remaining) + ', insuficientes para esta respuesta.'
-        : 'Agotaste tu cuota.') +
-      ' Puedes seguir por escrito.'
+      tr('voice.sessionLimit', { limit: chars(visitor.limit) }) +
+      ' ' +
+      (remaining ? tr('voice.tooFew', { remaining: chars(remaining) }) : tr('voice.exhausted')) +
+      ' ' +
+      tr('voice.typeInstead')
     )
   }
-  const count = chars(limit)
   if (remaining > 0)
     return (
-      'Límite de voz en DEMO · ' +
-      count +
-      ' caracteres. ' +
-      (remaining === 1 ? 'Queda 1 carácter.' : 'Quedan ' + chars(remaining) + ' caracteres.') +
-      ' No alcanza para esta respuesta. Puedes seguir por escrito.'
+      tr('voice.globalLimit', { limit: chars(limit) }) +
+      ' ' +
+      tr('voice.left', { count: remaining, number: chars(remaining) }) +
+      ' ' +
+      tr('voice.insufficient')
     )
-  return 'Alcanzaste el límite de voz de la DEMO de ' + count + ' caracteres. Puedes seguir por escrito.'
+  return tr('voice.demoReached', { limit: chars(limit) })
 }
 async function speak(text, session = null) {
   const old = face.speaking
   silence()
   if (old) return
-  if (!available('elevenlabs')) return toast('La narración no está disponible en este momento.')
+  if (!available('elevenlabs')) return toast(tr('voice.narrationOff'))
   const key = token
   const end = () => {
     if (key === token) silence()
@@ -262,7 +261,7 @@ async function speak(text, session = null) {
     player.onerror = () => {
       if (key === token) {
         end()
-        if (session) leaveVoice('No pude reproducir la respuesta. Puedes leerla en la conversación.')
+        if (session) leaveVoice(tr('voice.playbackFailed'))
       }
     }
     await player.play()
@@ -270,10 +269,10 @@ async function speak(text, session = null) {
     if (session) setCallPhase(session, 'speaking')
     face.speaking = true
     const speaker = document.querySelector('[data-do=speak]')
-    speaker.title = 'Detener audio'
+    speaker.title = tr('voice.stop')
     speaker.setAttribute('aria-label', speaker.title)
     mood('talking')
-    if (cached) $('mood').textContent = 'Audio guardado'
+    if (cached) $('mood').textContent = tr('voice.saved')
     followSpeech(text, times)
     let index = 0
     function update() {
@@ -301,10 +300,10 @@ async function speak(text, session = null) {
       e.message === '402'
         ? demoNotice()
         : e.name === 'NotAllowedError'
-          ? 'Pulsa el altavoz para reproducir el audio.'
+          ? tr('voice.tapSpeaker')
           : e.message === '429'
-            ? 'Espera un minuto antes de volver a escuchar.'
-            : 'No pude reproducir la voz. Intenta de nuevo en un momento.',
+            ? tr('voice.wait')
+            : tr('voice.retry'),
     )
     try {
       state.budget = await call('budget')
@@ -317,13 +316,13 @@ function narrate() {
 }
 async function dictate(button) {
   if (recording) return recording.stop()
-  if (!available('openrouter')) return toast('El dictado no está disponible. Puedes escribir aquí.')
-  if (!navigator.mediaDevices?.getUserMedia) return toast('Este navegador no permite usar el micrófono.')
+  if (!available('openrouter')) return toast(tr('dictation.unavailable'))
+  if (!navigator.mediaDevices?.getUserMedia) return toast(tr('dictation.unsupported'))
   const target = button.closest('.field').querySelector('input,textarea')
   if (!target) return
   target.closest('.field').querySelector('.recoverText')?.remove()
   const original = target.value.trim()
-  if (original.length >= target.maxLength) return toast('El campo está lleno. Acorta el texto para dictar.')
+  if (original.length >= target.maxLength) return toast(tr('dictation.full'))
   silence()
   let stream
   try {
@@ -331,7 +330,7 @@ async function dictate(button) {
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     })
   } catch {
-    return toast('No pude acceder al micrófono. Revisa el permiso del navegador.')
+    return toast(tr('dictation.denied'))
   }
   const close = () => stream.getTracks().forEach((t) => t.stop())
   if (document.hidden || !target.isConnected) {
@@ -344,7 +343,7 @@ async function dictate(button) {
   bar.innerHTML =
     '<span class="bars" aria-hidden="true">' +
     '<i></i>'.repeat(17) +
-    '</span><span role="status">Escuchando</span><time>0:00 / 0:20</time>'
+    `</span><span role="status">${tr('dictation.listening')}</span><time>0:00 / 0:20</time>`
   const bars = [...bar.querySelectorAll('i')]
   const stopButton = button.innerHTML
   const label = button.getAttribute('aria-label')
@@ -430,7 +429,7 @@ async function dictate(button) {
     button.setAttribute('aria-label', label)
     button.title = title
     bar.classList.add('processing')
-    bar.querySelector('[role=status]').textContent = 'Procesando…'
+    bar.querySelector('[role=status]').textContent = tr('dictation.processing')
     mood('thinking')
     try {
       await release()
@@ -455,7 +454,7 @@ async function dictate(button) {
       const recover = document.createElement('button')
       recover.type = 'button'
       recover.className = 'minor recoverText'
-      recover.textContent = 'Omití una frase dudosa · Recuperar dictado original'
+      recover.textContent = tr('dictation.restore')
       recover.onclick = () => {
         target.value = rawText
         target.dispatchEvent(new Event('input', { bubbles: true }))
@@ -464,10 +463,10 @@ async function dictate(button) {
       target.addEventListener('input', () => recover.remove(), { once: true })
       target.closest('.field').append(recover)
     }
-    if (daily) toast(dailyNotice)
-    else if (failed) toast('No pude transcribir todo. Revisa el texto antes de continuar.')
-    else if (!pieces.length) toast('No detecté voz. Intenta hablar más cerca del micrófono.')
-    else if (full) toast('Alcanzaste el límite de texto. Revisa lo que quedó escrito.')
+    if (daily) toast(tr('call.daily'))
+    else if (failed) toast(tr('dictation.partial'))
+    else if (!pieces.length) toast(tr('dictation.noSpeech'))
+    else if (full) toast(tr('dictation.truncated'))
   }
   function hide() {
     if (document.hidden) void stop()
@@ -480,10 +479,9 @@ async function dictate(button) {
     field.classList.add('dictating')
     field.after(bar)
     button.classList.add('record')
-    button.setAttribute('aria-label', 'Terminar dictado')
-    button.title = 'Terminar dictado'
-    button.innerHTML =
-      '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>Detener'
+    button.setAttribute('aria-label', tr('dictation.finish'))
+    button.title = tr('dictation.finish')
+    button.innerHTML = `<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>${tr('dictation.stop')}`
     mood('listening')
     scene.classList.add('listening')
     const started = performance.now()
@@ -499,7 +497,7 @@ async function dictate(button) {
   } catch {
     close()
     recording = null
-    toast('No pude iniciar el dictado. Puedes escribir aquí.')
+    toast(tr('dictation.startFailed'))
   }
 }
 function message(text, m = 'idle') {
@@ -515,9 +513,9 @@ function updateClock() {
   $('timeLeft').value = s
   if (s === 0) {
     clearInterval(timer)
-    message('Terminó el tiempo. ¿Pudiste avanzar?')
-    $('clockLabel').textContent = 'Tiempo cumplido'
-    $('timeHint').textContent = 'Si empezaste, guarda tu avance. Si te costó, probemos un paso más pequeño.'
+    message(tr('timer.checkIn'))
+    $('clockLabel').textContent = tr('timer.elapsed')
+    $('timeHint').textContent = tr('timer.after')
     if (a.started !== lastNotified && Date.now() - a.started - a.seconds * 1000 < 2000) {
       lastNotified = a.started
       narrate()
@@ -545,11 +543,11 @@ function addMic(field) {
     'beforeend',
     '<button id="mic-' +
       field +
-      '" data-do="mic" class="dictateText" title="Convertir tu voz en texto" aria-label="Dictar ' +
-      esc(caption.textContent.split('·')[0].trim() || 'texto') +
+      `" data-do="mic" class="dictateText" title="${tr('dictation.convert')}" aria-label="${tr('dictation.dictate')} ` +
+      esc(caption.textContent.split('·')[0].trim() || tr('dictation.text')) +
       '">' +
       mic +
-      'Dictar</button>',
+      `${tr('dictation.dictate')}</button>`,
   )
 }
 const route = routeView({ esc, btn })
@@ -559,7 +557,7 @@ let selectedProject = null,
 const selectedGoal = () => goals(state).find((g) => g.key === selectedProject)
 function logButton() {
   return (
-    '<button class="allSteps" data-do="allDates" aria-haspopup="dialog">Ver historial ' +
+    `<button class="allSteps" data-do="allDates" aria-haspopup="dialog">${tr('history.open')} ` +
     icon('go') +
     '</button>'
   )
@@ -567,22 +565,23 @@ function logButton() {
 
 const overview = $('overview')
 const recentLimit = 6
-const dayFormat = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
-const timeFormat = new Intl.DateTimeFormat('es-MX', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-})
+const dayFormat = () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+const timeFormat = () =>
+  new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: code === 'en',
+  })
 const editIcon =
   '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>'
 function timeline(projects) {
   const project = projects.find((p) => p.key === selectedProject) || projects[0]
   if (!project) {
-    message('Cuando des tu primer paso, lo verás aquí.')
+    message(tr('history.firstStep'))
     return (
-      label('Progreso') +
-      '<h1>Tu primera <em>meta.</em></h1><p>Dale un nombre y agrega tu primera tarea. Con cada avance se despejará una parte del mapa.</p>' +
-      btn('newTask', 'Crear mi primera meta')
+      label(tr('history.progress')) +
+      `<h1>${tr('history.firstIntro')} <em>${tr('history.goal')}</em></h1><p>${tr('history.intro')}</p>` +
+      btn('newTask', tr('history.create'))
     )
   }
   selectedProject = project.key
@@ -590,7 +589,7 @@ function timeline(projects) {
   const count = advances.length
   const switcher =
     projects.length > 1
-      ? '<div class="switchProject"><span>Cambiar meta ▾</span><select id="projects" aria-label="Cambiar meta">' +
+      ? `<div class="switchProject"><span>${tr('history.switchMenu')}</span><select id="projects" aria-label="${tr('history.switch')}">` +
         projects
           .map(
             (p, i) =>
@@ -599,8 +598,8 @@ function timeline(projects) {
               '" ' +
               (p === project ? 'selected' : '') +
               '>' +
-              (p.sample ? 'Ejemplo · ' : '') +
-              esc(projectTitle(p.task)) +
+              (p.sample ? `${tr('history.samplePrefix')} ` : '') +
+              esc(projectTitle(sampleText(p.task, p.sample, tr))) +
               '</option>',
           )
           .join('') +
@@ -608,55 +607,56 @@ function timeline(projects) {
       : ''
   message(
     project.reached
-      ? '¡Lo lograste! Tu mapa guarda el camino que recorriste.'
+      ? tr('history.achieved')
       : active
-        ? 'Puedes volver al paso que tienes en curso.'
+        ? tr('history.resume')
         : count
-          ? 'Cada paso cuenta. Cuando quieras, seguimos desde aquí.'
-          : 'Con cada avance descubrirás más del mapa.',
+          ? tr('history.keepGoing')
+          : tr('history.reveal'),
     count ? 'happy' : 'idle',
   )
   let html =
     '<div class="line projectTop">' +
-    label(project.sample ? 'Meta de ejemplo' : project.reached ? 'Meta alcanzada' : 'Mi meta') +
+    label(
+      project.sample
+        ? tr('history.sampleGoal')
+        : project.reached
+          ? tr('history.reached')
+          : tr('history.mine'),
+    ) +
     switcher +
     '</div>' +
     '<h1 class="projectTitle">' +
-    esc(projectTitle(project.task)) +
+    esc(projectTitle(sampleText(project.task, project.sample, tr))) +
     '</h1>' +
     '<div class="projectCount"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' +
-    count +
-    (count === 1 ? ' avance' : ' avances') +
+    tr('history.steps', { count }) +
     '</div>'
   html = '<div class="progressHead">' + html + (count ? logButton() : '') + '</div>' + route.preview(project)
   html += activeStep(project)
-  if (count && count <= recentLimit) html += '<div class="line logHead"><b>Últimos avances</b></div>'
+  if (count && count <= recentLimit) html += `<div class="line logHead"><b>${tr('history.recent')}</b></div>`
   if (count > recentLimit)
-    html += '<small class="recentCaption">Últimos ' + recentLimit + ' de ' + count + ' avances</small>'
-  if (!count)
-    html +=
-      '<p class="emptySteps">' +
-      (active ? 'Al guardar tu avance aparecerá aquí.' : 'Tu primer avance despejará parte del mapa.') +
-      '</p>'
+    html += `<small class="recentCaption">${tr('history.latestSteps', { shown: recentLimit, count })}</small>`
+  if (!count) html += '<p class="emptySteps">' + (active ? tr('history.saved') : tr('history.empty')) + '</p>'
   html += timelineRows(project, recentLimit)
   if (project.reached) return html
   if (state.active)
     return (
       html +
-      (active ? '' : '<small>Ya tienes otra meta en curso.</small>') +
-      btn('focus', active ? 'Continuar este paso' : 'Volver a mi sesión') +
-      btn('projectChat', 'Hablar de esta meta', 'secondary')
+      (active ? '' : `<small>${tr('history.another')}</small>`) +
+      btn('focus', active ? tr('history.continue') : tr('history.returnSession')) +
+      btn('projectChat', tr('history.discuss'), 'secondary')
     )
   return (
     html +
     (latest
-      ? btn('resume' + latest.index, 'Continuar mi meta')
+      ? btn('resume' + latest.index, tr('history.resumeGoal'))
       : project.pending.length
         ? '<button class="primary" data-do="review" data-id="' +
           esc(project.pending[0].id) +
-          '">Ver tarea</button>'
-        : btn('mapAdd', 'Agregar tarea')) +
-    btn('projectChat', 'Hablar de esta meta', 'secondary')
+          `">${tr('history.review')}</button>`
+        : btn('mapAdd', tr('history.add'))) +
+    btn('projectChat', tr('history.discuss'), 'secondary')
   )
 }
 
@@ -668,14 +668,14 @@ function activeStep(project) {
   if (!active && !next) return ''
   return (
     '<div class="upNext"><b>' +
-    (active ? 'En curso' : 'Siguiente paso') +
+    (active ? tr('history.active') : tr('history.next')) +
     '</b>' +
-    esc(active?.step || next) +
+    esc(active?.step || sampleText(next, pending?.sample, tr)) +
     (!active && pending ? '<small class="dueNote">' + fmt(pending.due) + '</small>' : '') +
     '</div>'
   )
 }
-function timelineRows({ advances }, limit = Infinity) {
+function timelineRows({ advances, sample }, limit = Infinity) {
   const count = advances.length
   let html = ''
   let day = ''
@@ -683,7 +683,7 @@ function timelineRows({ advances }, limit = Infinity) {
   for (let i = count - 1; i >= Math.max(0, count - limit); i--) {
     const { record, index } = advances[i]
     const date = new Date(record.ended)
-    const formatted = dayFormat.format(date)
+    const formatted = dayFormat().format(date)
     if (formatted !== day) {
       if (day) html += '</ol>'
       html +=
@@ -696,7 +696,7 @@ function timelineRows({ advances }, limit = Infinity) {
         '">'
       day = formatted
     }
-    const title = record.progress ? 'Editar avance' : 'Anotar qué hice'
+    const title = record.progress ? tr('history.edit') : tr('history.log')
     html +=
       '<li ' +
       (i === count - 1 ? 'class="newest"' : '') +
@@ -706,23 +706,29 @@ function timelineRows({ advances }, limit = Infinity) {
       '<div class="stepBody"><div class="stepMeta"><time datetime="' +
       date.toISOString() +
       '">' +
-      timeFormat.format(date) +
+      timeFormat().format(date) +
       '</time>' +
-      (i === count - 1 ? '<span class="lastStep">Más reciente</span>' : '') +
+      (i === count - 1 ? `<span class="lastStep">${tr('history.latest')}</span>` : '') +
       (record.completedTask
-        ? '<span>Tarea completada</span>'
+        ? `<span>${tr('history.complete')}</span>`
         : record.progress
           ? ''
-          : '<span>Paso sugerido</span>') +
+          : `<span>${tr('history.suggestion')}</span>`) +
       '</div>' +
       '<p>' +
-      esc(record.progress || (record.completedTask ? record.step : suggestion(record.step))) +
+      esc(
+        sampleText(
+          record.progress || (record.completedTask ? record.step : suggestion(record.step)),
+          record.completedTask && sample,
+          tr,
+        ),
+      ) +
       '</p></div>' +
       '<button class="editStep" title="' +
       title +
       '" aria-label="' +
       title +
-      ' · Paso ' +
+      ` ${tr('history.stepNumber')} ` +
       (i + 1) +
       '" data-do="note" data-index="' +
       index +
@@ -737,26 +743,25 @@ function showOverview(index, flash = false) {
   const project = selectedGoal()
   if (!project) return overview.close()
   const { advances } = project
-  const dates = [...new Set(advances.map((x) => dayFormat.format(x.record.ended)).reverse())]
+  const dates = [...new Set(advances.map((x) => dayFormat().format(x.record.ended)).reverse())]
   const n = advances.length
   const oldY = overview.open ? overview.scrollTop : 0
   const choose =
     dates.length > 1
-      ? '<label for="byDay">Ir a una fecha</label><select id="byDay"><option value="">Todas las fechas</option>' +
+      ? `<label for="byDay">${tr('history.jump')}</label><select id="byDay"><option value="">${tr('history.allDates')}</option>` +
         dates.map((d, i) => '<option value="' + i + '">' + d + '</option>').join('') +
         '</select>'
       : ''
-  const meta = esc(projectTitle(project.task))
+  const meta = esc(projectTitle(sampleText(project.task, project.sample, tr)))
   const list = goals(state)
   const counts =
-    (project.sample ? 'Ejemplo · ' : '') +
-    n +
-    (n === 1 ? ' avance' : ' avances') +
-    (dates.length ? ' en ' + dates.length + (dates.length === 1 ? ' día' : ' días') : '')
+    (project.sample ? `${tr('history.samplePrefix')} ` : '') +
+    tr('history.steps', { count: n }) +
+    (dates.length ? ' ' + tr('history.days', { count: dates.length }) : '')
   const chooseGoal =
     list.length < 2
       ? ''
-      : '<div class="switchProject"><span>Cambiar meta ▾</span><select id="fullGoals" aria-label="Cambiar meta">' +
+      : `<div class="switchProject"><span>${tr('history.switchMenu')}</span><select id="fullGoals" aria-label="${tr('history.switch')}">` +
         list
           .map(
             (g, i) =>
@@ -765,18 +770,18 @@ function showOverview(index, flash = false) {
               '" ' +
               (g.key === project.key ? 'selected' : '') +
               '>' +
-              (g.sample ? 'Ejemplo · ' : '') +
-              esc(projectTitle(g.task)) +
+              (g.sample ? `${tr('history.samplePrefix')} ` : '') +
+              esc(projectTitle(sampleText(g.task, g.sample, tr))) +
               '</option>',
           )
           .join('') +
         '</select></div>'
   overview.innerHTML =
-    '<div class="fullBar"><div class="mapBrand"><img src="/logo.svg" alt="">Mis metas</div><div class="routeTabs"><button data-do="mapTab" aria-pressed="' +
+    `<div class="fullBar"><div class="mapBrand"><img src="/logo.svg" alt="">${tr('history.goals')}</div><div class="routeTabs"><button data-do="mapTab" aria-pressed="` +
     (mapMode === 'map') +
-    '">Mapa</button><button data-do="allDates" aria-pressed="' +
+    `">${tr('history.map')}</button><button data-do="allDates" aria-pressed="` +
     (mapMode === 'log') +
-    '">Historial</button></div><button data-do="exitOverview" class="chip" autofocus>Cerrar &nbsp; ✕</button></div>' +
+    `">${tr('history.history')}</button></div><button data-do="exitOverview" class="chip" autofocus>${tr('history.close')}</button></div>` +
     (mapMode === 'map'
       ? '<div class="expedition"><div class="line routeHeading"><div><h1 id="fullTitle">' +
         meta +
@@ -784,10 +789,7 @@ function showOverview(index, flash = false) {
         icon('check') +
         counts +
         '<span>·</span>' +
-        (project.reached
-          ? 'Meta alcanzada'
-          : project.pending.length +
-            (project.pending.length === 1 ? ' tarea pendiente' : ' tareas pendientes')) +
+        (project.reached ? tr('history.reached') : tr('history.pending', { count: project.pending.length })) +
         '</div></div>' +
         chooseGoal +
         '</div>' +
@@ -801,8 +803,8 @@ function showOverview(index, flash = false) {
         activeStep(project) +
         chooseGoal +
         choose +
-        '</div><section aria-label="Todos los avances" class="allRows">' +
-        (timelineRows(project) || '<p>Aquí verás tus tareas completadas y las notas de tus avances.</p>') +
+        `</div><section aria-label="${tr('history.all')}" class="allRows">` +
+        (timelineRows(project) || `<p>${tr('history.emptyHistory')}</p>`) +
         '</section></div>')
   if ($('landscape'))
     $('landscape').onchange = (e) => {
@@ -849,22 +851,22 @@ function editProgress(index) {
   if (!record?.done) return
   silence()
   modal.innerHTML =
-    '<div class="line"><h2>¿Qué avanzaste?</h2>' +
+    `<div class="line"><h2>${tr('history.done')}</h2>` +
     btn('close', '✕', 'circle') +
     '</div><p>' +
-    esc(projectTitle(record.task)) +
+    esc(projectTitle(sampleText(record.task, selectedGoal()?.sample, tr))) +
     ' · ' +
-    dayFormat.format(record.ended) +
+    dayFormat().format(record.ended) +
     ' · ' +
-    timeFormat.format(record.ended) +
+    timeFormat().format(record.ended) +
     '</p><div class="upNext"><b>' +
-    (record.completedTask ? 'Tarea completada' : 'Paso sugerido') +
+    (record.completedTask ? tr('history.complete') : tr('history.suggestion')) +
     '</b>' +
-    esc(record.step) +
-    '</div><label for="noteText">Tu avance</label><textarea id="noteText" maxlength="160" rows="3" placeholder="Ej. Escribí el título de la presentación.">' +
-    esc(record.progress) +
+    esc(sampleText(record.step, record.completedTask && selectedGoal()?.sample, tr)) +
+    `</div><label for="noteText">${tr('history.progressLabel')}</label><textarea id="noteText" maxlength="160" rows="3" placeholder="${tr('history.placeholder')}">` +
+    esc(sampleText(record.progress, record.completedTask && selectedGoal()?.sample, tr)) +
     '</textarea>' +
-    btn('saveNote', 'Guardar avance')
+    btn('saveNote', tr('history.save'))
   modal.dataset.recordId = record.id
   modal.showModal()
   $('noteText').focus()
@@ -875,6 +877,7 @@ let model = {},
   currentId,
   chat,
   preset = 0
+const activeSample = () => state.tasks.find((item) => item.id === state.active?.taskId)?.sample
 const currentTask = () => state.tasks.find((t) => t.id === currentId && !t.completed)
 function pendingTask(project) {
   const pending = state.tasks
@@ -915,6 +918,9 @@ function openChat(origin, restart = false) {
     project: adjust?.task || project || '',
     taskId,
     title: task?.title || adjust?.target,
+    sample:
+      task?.sample ||
+      (origin === 'history' ? selectedGoal()?.sample : origin === 'focus' ? activeSample() : undefined),
     adjustId: adjust?.id,
     original: adjust?.step,
     text: '',
@@ -959,15 +965,20 @@ function showDue(hour) {
   let hint = ''
   if (due > Date.now()) {
     const date = dateValue(due).slice(0, 10)
-    const day = date === localDay() ? 'Hoy' : date === localDay(1) ? 'Mañana' : dayFormat.format(due)
-    hint =
-      day +
-      ' a las ' +
-      new Date(due).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', hour12: true })
-  } else if (input.value && !available) hint = 'Ya pasaron los horarios de ese día. Elige otra fecha.'
+    const day =
+      date === localDay()
+        ? tr('date.today')
+        : date === localDay(1)
+          ? tr('date.tomorrow')
+          : dayFormat().format(due)
+    hint = tr('date.when', {
+      day,
+      time: new Date(due).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true }),
+    })
+  } else if (input.value && !available) hint = tr('date.past')
   $('dateHint').textContent = hint
 }
-function setDue(minutes, mode = 'preset') {
+function setDue(minutes, mode = 'preset', restore) {
   preset = minutes
   const custom = mode === 'customDue'
   const input = $('due')
@@ -978,10 +989,11 @@ function setDue(minutes, mode = 'preset') {
     if (b.dataset.do === 'customDue') b.setAttribute('aria-expanded', custom)
   }
   $('customFields').hidden = !custom
-  if (!custom) input.value = mode === 'tomorrow' ? localDay(1) : ''
+  if (restore) input.value = restore.date
+  else if (!custom) input.value = mode === 'tomorrow' ? localDay(1) : ''
   $('periods').hidden = !input.value
-  showDue()
-  if (custom) {
+  showDue(restore?.hour)
+  if (custom && !restore) {
     input.focus()
     try {
       input.showPicker?.()
@@ -997,10 +1009,10 @@ function readDue() {
     const slot = $('periods').querySelector('button:enabled')
     if ($('due').value && slot) {
       slot.focus()
-      toast('Elige mañana, tarde o noche.')
+      toast(tr('date.pickPeriod'))
     } else {
       ;($('customFields').hidden ? $('deadline').querySelector('.chip') : $('due')).focus()
-      toast('Elige un plazo o una fecha futura.')
+      toast(tr('date.pickDate'))
     }
     return null
   }
@@ -1026,25 +1038,20 @@ function displayWorkspace() {
     const due = state.tasks.filter((x) => reminder(x))
     message(
       due.length
-        ? '¿Cómo van tus pendientes? Cuéntame qué avanzaste.'
+        ? tr('companion.pending')
         : state.active
-          ? 'Tu sesión sigue aquí. Puedes volver cuando quieras.'
-          : (state.profile.name ? state.profile.name + ', ' : '') +
-            '¿Ya sabes qué hacer o lo pensamos juntos?',
+          ? tr('companion.resume')
+          : (state.profile.name ? state.profile.name + ', ' : '') + tr('companion.start'),
     )
     panel.innerHTML = ui.dashboard(state, projects)
   } else if (view === 'form') {
-    message('¿Para cuándo la tendrás lista? Yo te preguntaré cómo vas.')
+    message(tr('companion.schedule'))
     panel.innerHTML = ui.form(model, state.tasks, projects)
     if ($('group')) {
       const updateGoal = () => {
         $('goalField').hidden = !!$('group').value
         const sample = state.tasks.some((t) => t.sample && t.project === $('group').value)
-        message(
-          sample
-            ? 'Estás en una meta de ejemplo. Esta tarea se guardará sin avisos.'
-            : '¿Para cuándo la tendrás lista? Yo te preguntaré cómo vas.',
-        )
+        message(sample ? tr('companion.sample') : tr('companion.schedule'))
       }
       $('group').onchange = updateGoal
       updateGoal()
@@ -1074,24 +1081,20 @@ function displayWorkspace() {
     addMic('task')
     dates(model.minutes)
   } else if (view === 'review' && t) {
-    message(
-      reminder(t)
-        ? '¿Cómo vas con esta tarea? Si necesitas más tiempo, podemos cambiar la fecha.'
-        : '¿Quieres empezar ahora o platicamos sobre lo que te frena?',
-    )
+    message(reminder(t) ? tr('companion.followUp') : tr('companion.begin'))
     panel.dataset.reviewSlot = String(reminder(t))
     panel.innerHTML = ui.review(t, state.active, state.profile.goal)
   } else if (view === 'chat') {
     message(
       chat.guard
         ? chat.guard.guard === 'crisis'
-          ? 'Tu seguridad es lo primero.'
-          : 'Podemos reformularlo juntos.'
+          ? tr('companion.safety')
+          : tr('companion.rephrase')
         : chat.adjustId
-          ? 'Podemos ajustar tu paso. Tú eliges si quieres cambiarlo.'
+          ? tr('companion.adjust')
           : chat.turns.length
-            ? 'Podemos pensar juntos en tu siguiente paso.'
-            : 'Cuéntame lo que tienes en mente. Vamos paso a paso.',
+            ? tr('companion.nextStep')
+            : tr('companion.greeting'),
     )
     panel.innerHTML = ui.chatBox(chat, available('elevenlabs'), available('openrouter'), !!voiceSession)
     if (chat.guard?.guard === 'crisis') return true
@@ -1125,14 +1128,14 @@ async function saveTask(payload) {
   state = { ...state, ...(await call('task', payload)) }
 }
 let voiceSession = null
-const callLabels = {
-  opening: 'Preparando el micrófono…',
-  listening: 'Te escucho',
-  processing: 'Transcribiendo…',
-  thinking: 'Pensando…',
-  speaking: 'Undilly está hablando',
-  paused: 'Voz en pausa',
-}
+const callLabels = () => ({
+  opening: tr('call.opening'),
+  listening: tr('mood.listening'),
+  processing: tr('call.processing'),
+  thinking: tr('mood.thinking'),
+  speaking: tr('call.speaking'),
+  paused: tr('call.paused'),
+})
 function setCallPhase(session, phase) {
   if (session !== voiceSession) return
   session.phase = phase
@@ -1140,27 +1143,27 @@ function setCallPhase(session, phase) {
     listening = phase === 'listening'
   scene.classList.toggle('listening', listening)
   scene.classList.add('voiceActive')
-  scene.querySelector('.listeningHint').textContent = 'Haz una pausa cuando termines de hablar.'
+  scene.querySelector('.listeningHint').textContent = tr('call.pauseHint')
   if (!listening) {
     face.level = 0
     scene.style.removeProperty('--level')
     $('callBar').style.removeProperty('--loud')
   }
   $('callBar').dataset.phase = phase
-  $('callStatus').textContent = callLabels[phase]
+  $('callStatus').textContent = callLabels()[phase]
   $('callAction').hidden = !['speaking', 'listening', 'paused'].includes(phase)
   $('callAction').textContent =
-    phase === 'speaking' ? 'Interrumpir' : phase === 'paused' ? 'Reanudar' : 'Pausar'
+    phase === 'speaking' ? tr('call.interrupt') : phase === 'paused' ? tr('call.resume') : tr('call.pause')
   message(
     phase === 'opening'
-      ? 'Activa el micrófono del navegador si te lo pide.'
+      ? tr('call.permission')
       : phase === 'paused'
-        ? 'Reanuda cuando quieras.'
+        ? tr('call.resumeHint')
         : phase === 'speaking'
-          ? 'Puedes interrumpirme si quieres añadir algo.'
+          ? tr('call.interruptHint')
           : listening
-            ? 'Te escucho.'
-            : 'Un momento, estoy preparando mi respuesta.',
+            ? tr('call.listening')
+            : tr('call.wait'),
     listening ? 'listening' : phase === 'paused' ? 'idle' : phase === 'speaking' ? 'talking' : 'thinking',
   )
 }
@@ -1175,7 +1178,7 @@ function leaveVoice(reason) {
   face.level = 0
   $('scene').classList.remove('listening', 'voiceActive')
   $('scene').style.removeProperty('--level')
-  $('scene').querySelector('.listeningHint').textContent = 'Pulsa Detener para terminar el dictado.'
+  $('scene').querySelector('.listeningHint').textContent = tr('call.stopHint')
   if (view === 'chat') render()
   if (reason) toast(reason)
 }
@@ -1202,12 +1205,11 @@ function callControl() {
     session.input.mute()
     setCallPhase(session, 'paused')
     session.timer = setTimeout(() => {
-      if (voiceSession === session) leaveVoice('Cerré el micrófono por inactividad.')
+      if (voiceSession === session) leaveVoice(tr('call.idle'))
     }, 60000)
   }
 }
-const dailyNotice =
-  'Se alcanzó el límite diario de la demo. Puedes seguir organizando tus tareas y retomar la conversación mañana.'
+
 async function handleSpeech(session, blob) {
   if (voiceSession !== session) return
   setCallPhase(session, 'processing')
@@ -1217,7 +1219,7 @@ async function handleSpeech(session, blob) {
     if (result.guard) return showGuard(result)
     const text = reviewDictation(result.transcript.trim())
     if (!text) {
-      toast('No entendí esa frase. ¿Puedes repetirla?')
+      toast(tr('call.repeat'))
       return readyForTurn(session)
     }
     setCallPhase(session, 'thinking')
@@ -1226,12 +1228,12 @@ async function handleSpeech(session, blob) {
     if (session !== voiceSession) return
     leaveVoice(
       error.message === 'daily'
-        ? dailyNotice
+        ? tr('call.daily')
         : error.message === '429'
-          ? 'Hagamos una pausa de un minuto. Puedes seguir por escrito.'
+          ? tr('call.slow')
           : error.message === '409'
-            ? 'Cambió tu sesión. Revisa tus tareas antes de continuar.'
-            : 'No pude procesar este turno. Puedes volver a iniciar la voz.',
+            ? tr('call.stale')
+            : tr('call.failed'),
     )
   }
 }
@@ -1254,30 +1256,21 @@ async function startVoice() {
       turn: (blob) => void handleSpeech(session, blob),
       error: (kind) => {
         if (session === voiceSession)
-          leaveVoice(
-            kind === 'idle'
-              ? 'Cerré el micrófono tras un minuto sin conversación.'
-              : 'Se desconectó el micrófono.',
-          )
+          leaveVoice(kind === 'idle' ? tr('call.timeout') : tr('call.disconnected'))
       },
     })
     session.timer = setTimeout(() => {
-      if (voiceSession === session)
-        leaveVoice('No se pudo abrir el micrófono. Revisa el permiso en tu navegador.')
+      if (voiceSession === session) leaveVoice(tr('call.permissionFailed'))
     }, 30000)
     await session.input.open()
     readyForTurn(session)
   } catch (e) {
     if (session === voiceSession)
-      leaveVoice(
-        e.name === 'NotAllowedError'
-          ? 'Permite el micrófono en el navegador para hablar.'
-          : 'No pude abrir el micrófono. Puedes seguir por escrito.',
-      )
+      leaveVoice(e.name === 'NotAllowedError' ? tr('call.allow') : tr('call.unavailable'))
   }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) leaveVoice('La conversación de voz terminó al cambiar de pestaña.')
+  if (document.hidden) leaveVoice(tr('call.switched'))
 })
 window.addEventListener('pagehide', () => leaveVoice())
 window.addEventListener('resize', () => {
@@ -1285,7 +1278,7 @@ window.addEventListener('resize', () => {
   if (voiceSession && thread) thread.scrollTop = thread.scrollHeight
 })
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && voiceSession) leaveVoice('Conversación de voz terminada.')
+  if (e.key === 'Escape' && voiceSession) leaveVoice(tr('call.ended'))
 })
 
 function showGuard(detail) {
@@ -1302,12 +1295,12 @@ function showGuard(detail) {
   if (detail.guard !== 'crisis') return toast(detail.reply)
   const dialog = document.createElement('dialog')
   dialog.className = 'safetyDialog'
-  dialog.setAttribute('aria-label', 'Apoyo inmediato')
+  dialog.setAttribute('aria-label', tr('safety.immediate'))
   const p = document.createElement('p')
   p.textContent = detail.reply
   const close = document.createElement('button')
   close.className = 'primary'
-  close.textContent = 'Cerrar'
+  close.textContent = tr('common.close')
   close.onclick = () => dialog.close()
   dialog.onclose = () => dialog.remove()
   dialog.append(p, close)
@@ -1318,7 +1311,7 @@ async function sendChat(session = null, spoken = '') {
   const text = session ? spoken : $('thought').value.trim()
   if (!text) {
     $('thought').focus()
-    return toast('Escribe un mensaje para enviarlo.')
+    return toast(tr('chat.enter'))
   }
   if (!session) chat.text = text
   silence()
@@ -1327,12 +1320,12 @@ async function sendChat(session = null, spoken = '') {
   if (!session) $('thought').readOnly = true
   const pending = document.createElement('p')
   pending.className = 'user'
-  pending.textContent = 'Enviando…'
+  pending.textContent = tr('chat.sending')
   const thread = $('thread')
   const typing = document.createElement('p')
   typing.className = 'typing'
   typing.setAttribute('role', 'status')
-  typing.innerHTML = 'Undilly está pensando<span aria-hidden="true"><i></i><i></i><i></i></span>'
+  typing.innerHTML = `${tr('chat.thinking')}<span aria-hidden="true"><i></i><i></i><i></i></span>`
   thread.append(pending, typing)
   thread.scrollTop = thread.scrollHeight
   try {
@@ -1373,37 +1366,37 @@ async function sendChat(session = null, spoken = '') {
     }
   }
 }
-const loadingLabels = {
-  snooze: 'Posponiendo…',
-  saveTask: 'Guardando tarea…',
-  complete: 'Guardando…',
-  later: 'Posponiendo…',
-  send: 'Pensando…',
-  plan: 'Preparando…',
-  start: 'Iniciando…',
-  done: 'Guardando…',
-  saveNote: 'Guardando…',
-  applyStep: 'Guardando…',
-  saveprofile: 'Guardando…',
-  saveMotive: 'Guardando…',
-  smaller: 'Ajustando…',
-  mapComplete: 'Guardando…',
-  reachGoal: 'Guardando…',
-  reopenGoal: 'Abriendo…',
-  refresh: 'Actualizando…',
-  enable: 'Activando…',
-  disable: 'Desactivando…',
-  cancel: 'Volviendo…',
-  reset: 'Borrando…',
-  link: 'Entrando…',
-  logout: 'Saliendo…',
-  examples: 'Preparando…',
-  mic: 'Micrófono…',
-  speak: 'Audio…',
-  sample: 'Audio…',
-}
+const loadingLabels = () => ({
+  snooze: tr('loading.snooze'),
+  saveTask: tr('loading.task'),
+  complete: tr('loading.save'),
+  later: tr('loading.snooze'),
+  send: tr('mood.thinking'),
+  plan: tr('loading.prepare'),
+  start: tr('loading.start'),
+  done: tr('loading.save'),
+  saveNote: tr('loading.save'),
+  applyStep: tr('loading.save'),
+  saveprofile: tr('loading.save'),
+  saveMotive: tr('loading.save'),
+  smaller: tr('loading.adjust'),
+  mapComplete: tr('loading.save'),
+  reachGoal: tr('loading.save'),
+  reopenGoal: tr('loading.open'),
+  refresh: tr('loading.refresh'),
+  enable: tr('loading.enable'),
+  disable: tr('loading.disable'),
+  cancel: tr('loading.back'),
+  reset: tr('loading.delete'),
+  link: tr('loading.link'),
+  logout: tr('loading.logout'),
+  examples: tr('loading.prepare'),
+  mic: tr('loading.microphone'),
+  speak: tr('loading.audio'),
+  sample: tr('loading.audio'),
+})
 function feedback(b, op) {
-  const text = loadingLabels[op]
+  const text = loadingLabels()[op]
   if (!text || recording) return () => {}
   const compact = b.classList.contains('circle') || op === 'send' || op === 'mic'
   const old = b.innerHTML
@@ -1411,7 +1404,7 @@ function feedback(b, op) {
   b.setAttribute('aria-busy', 'true')
   b.disabled = true
   if (!compact) b.textContent = text
-  const slow = setTimeout(() => toast('Sigo esperando la respuesta. Un momento…'), 6000)
+  const slow = setTimeout(() => toast(tr('loading.slow')), 6000)
   return () => {
     clearTimeout(slow)
     b.removeAttribute('aria-busy')
@@ -1423,21 +1416,17 @@ let pushActive = false
 const support = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 function alerts() {
   modal.innerHTML =
-    '<div class="line"><h2>Mis avisos</h2>' +
+    `<div class="line"><h2>${tr('alerts.title')}</h2>` +
     btn('close', '✕', 'circle') +
-    '</div><p>Con Undilly abierto, te preguntaré cómo vas al llegar la fecha. Para tareas de varias horas o días, también te avisaré antes.</p><p>Si queda pendiente, repetiré el aviso cada 30 minutos durante las primeras dos horas, luego cada dos horas y, pasado un día, a diario. Puedes posponerlo o cambiar la fecha.</p>' +
+    `</div><p>${tr('alerts.introduction')}</p><p>${tr('alerts.frequency')}</p>` +
     (support()
-      ? '<p>Las notificaciones del navegador requieren permiso. Si la pestaña está cerrada, la entrega depende del navegador y de que el servidor esté activo. Al volver verás tus pendientes.</p>' +
-        btn(
-          pushActive ? 'disable' : 'enable',
-          pushActive ? 'Desactivar en este navegador' : 'Activar en este navegador',
-        )
-      : '<p>Este navegador solo admite avisos dentro de Undilly.</p>')
+      ? `<p>${tr('alerts.permission')}</p>` +
+        btn(pushActive ? 'disable' : 'enable', pushActive ? tr('alerts.off') : tr('alerts.on'))
+      : `<p>${tr('alerts.unsupported')}</p>`)
   if (!modal.open) modal.showModal()
 }
 async function togglePush(enable) {
-  if (enable && (await Notification.requestPermission()) !== 'granted')
-    return toast('Permiso no concedido. Seguirás viendo los avisos en Undilly.')
+  if (enable && (await Notification.requestPermission()) !== 'granted') return toast(tr('alerts.denied'))
   await navigator.serviceWorker.register('/sw.js')
   const reg = await navigator.serviceWorker.ready
   let sub = await reg.pushManager.getSubscription()
@@ -1463,7 +1452,7 @@ async function togglePush(enable) {
   }
   pushActive = enable
   alerts()
-  toast(enable ? 'Avisos activados en este navegador.' : 'Avisos del navegador desactivados.')
+  toast(enable ? tr('alerts.enabled') : tr('alerts.disabled'))
 }
 function checkDue() {
   if (!state) return
@@ -1472,14 +1461,14 @@ function checkDue() {
   const visible = view === 'review' && currentTask()
   if (visible && !busy && !modal.open && String(reminder(visible, now)) !== panel.dataset.reviewSlot) {
     displayWorkspace()
-    if (!document.hidden) toast('¿Cómo vas? Puedes completar tu tarea o cambiar la fecha.')
+    if (!document.hidden) toast(tr('alerts.prompt'))
   }
   const due = state.tasks
     .filter((t) => reminder(t, now) && !(view === 'review' && currentId === t.id))
     .sort((a, b) => a.due - b.due)
   const t = due[0]
   box.hidden = !t
-  document.title = t ? '(' + due.length + ') Undilly · ¿Cómo vas?' : 'Undilly · Mis tareas'
+  document.title = t ? tr('alerts.pageTitle', { count: due.length }) : tr('alerts.home')
   if (!t) {
     box.replaceChildren()
     box.dataset.key = ''
@@ -1489,18 +1478,17 @@ function checkDue() {
   if (box.dataset.key === key) return
   box.dataset.key = key
   box.innerHTML =
-    '<span><b>¿Cómo vas?</b>' +
+    `<span><b>${tr('alerts.checkIn')}</b>` +
     esc(t.title) +
     '</span><button class="chip" data-do="review" data-id="' +
     esc(t.id) +
-    '">Revisar' +
+    `">${tr('alerts.review')}` +
     (due.length > 1 ? ' (' + due.length + ')' : '') +
     '</button><button class="minor" data-do="snooze" data-id="' +
     esc(t.id) +
-    '">En 30 min</button>'
+    `">${tr('alerts.later')}</button>`
   if (view === 'home' && !modal.open && !busy) displayWorkspace()
-  if (!modal.open && !busy && !document.hidden && !recording)
-    toast('¿Cómo vas con tu tarea? Puedes revisarla o posponer el aviso.')
+  if (!modal.open && !busy && !document.hidden && !recording) toast(tr('alerts.checkTask'))
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
     box.animate(
       [
@@ -1541,7 +1529,7 @@ function watchReminders() {
   if (changes)
     changes.onmessage = (event) => {
       if (event.data === 'session') {
-        document.body.textContent = 'Cambiando de sesión…'
+        document.body.textContent = tr('session.switching')
         location.replace('/')
       } else void syncWorkspace()
     }
@@ -1618,7 +1606,7 @@ function renderPage() {
     const all = goals(state)
     panel.innerHTML = timeline(all)
     if (!all.some((g) => g.sample === 'cv'))
-      panel.insertAdjacentHTML('beforeend', btn('examples', 'Explorar una meta de ejemplo', 'secondary'))
+      panel.insertAdjacentHTML('beforeend', btn('examples', tr('sample.explore'), 'secondary'))
     if ($('projects'))
       $('projects').onchange = (e) => {
         selectedProject = all[Number(e.target.value)].key
@@ -1626,18 +1614,18 @@ function renderPage() {
         $('projects').focus({ preventScroll: true })
       }
   } else if (a) {
-    const duration = a.seconds === 30 ? '30 segundos' : '2 minutos'
+    const duration = a.seconds === 30 ? tr('focus.short') : tr('focus.long')
     if (view === 'finish') {
-      message('Anota lo que hiciste hoy. Lo verás en el mapa de tu meta.')
+      message(tr('focus.log'))
       panel.innerHTML =
-        label('Paso ' + (current.advances.length + 1)) +
-        '<h1>¿Qué <em>avanzaste?</em></h1><p>' +
-        esc(projectTitle(a.task)) +
-        '</p><label for="progress">Lo que hice <small>· Opcional</small></label><textarea id="progress" rows="2" maxlength="160" placeholder="Ej. Escribí el título y la primera idea."></textarea><label for="next">Siguiente paso <small>· Opcional</small></label><input id="next" maxlength="140" placeholder="Ej. Añadir un ejemplo">' +
+        label(tr('focus.number', { number: current.advances.length + 1 })) +
+        `<h1>${tr('focus.doneIntro')} <em>${tr('focus.doneEnd')}</em></h1><p>` +
+        esc(projectTitle(sampleText(a.task, activeSample(), tr))) +
+        `</p><label for="progress">${tr('focus.progress')} <small>${tr('focus.optional')}</small></label><textarea id="progress" rows="2" maxlength="160" placeholder="${tr('focus.example')}"></textarea><label for="next">${tr('history.next')} <small>${tr('focus.optional')}</small></label><input id="next" maxlength="140" placeholder="${tr('focus.nextExample')}">` +
         ui.taskMotive() +
         deadline() +
-        btn('done', 'Guardar mi avance') +
-        btn('back', a.started ? 'Volver al reloj' : 'Volver a mi paso', 'secondary')
+        btn('done', tr('focus.save')) +
+        btn('back', a.started ? tr('focus.timer') : tr('focus.back'), 'secondary')
       addMic('progress')
       addMic('next')
       dates()
@@ -1645,41 +1633,37 @@ function renderPage() {
       updateNext()
     } else {
       message(
-        a.started
-          ? 'Te aviso cuando termine el tiempo. Puedes registrar tu avance antes.'
-          : a.why
-            ? 'Recuerda tu motivo. ' + a.why
-            : 'Prueba este paso. Si quieres cambiarlo, lo pensamos juntos.',
+        a.started ? tr('focus.countdown') : a.why ? `${tr('focus.reason')} ` + a.why : tr('focus.tryStep'),
         a.started ? 'focus' : 'idle',
       )
       const clock = a.started
-        ? '<div class="countdown"><span id="clockLabel">Tiempo restante</span><div class="clock" id="clock" role="timer" aria-labelledby="clockLabel"></div><progress id="timeLeft" aria-label="Tiempo restante en segundos" max="' +
+        ? `<div class="countdown"><span id="clockLabel">${tr('focus.remaining')}</span><div class="clock" id="clock" role="timer" aria-labelledby="clockLabel"></div><progress id="timeLeft" aria-label="${tr('focus.seconds')}" max="` +
           a.seconds +
           '" value="' +
           a.seconds +
-          '"></progress></div><p id="timeHint" class="timerHint">Puedes guardar tu avance en cualquier momento.</p>'
+          `"></progress></div><p id="timeHint" class="timerHint">${tr('focus.anyTime')}</p>`
         : '<div class="optionalClock"><span>' +
           icon('clock') +
-          'Temporizador opcional</span>' +
-          btn('start', 'Iniciar · ' + duration, 'chip') +
+          `${tr('focus.optionalTimer')}</span>` +
+          btn('start', `${tr('focus.start')} ` + duration, 'chip') +
           '</div>'
       panel.innerHTML =
-        label(returning ? 'Tu siguiente paso' : 'Tu primer paso') +
+        label(returning ? tr('focus.next') : tr('focus.first')) +
         '<p class="focusTask">' +
-        esc(a.target || projectTitle(a.task)) +
+        esc(sampleText(a.target || projectTitle(a.task), activeSample(), tr)) +
         '</p><h1 id="focusTitle">' +
         esc(a.step) +
         '</h1>' +
         clock +
-        btn('finish', 'Registrar avance') +
+        btn('finish', tr('focus.record')) +
         (a.started
           ? a.seconds > 30
-            ? btn('smaller', 'Probar un paso más pequeño', 'secondary')
-            : btn('cancel', 'Cambiar obstáculo', 'secondary')
+            ? btn('smaller', tr('focus.smaller'), 'secondary')
+            : btn('cancel', tr('focus.obstacle'), 'secondary')
           : '<div class="stepOptions"><button data-do="refine" class="minor">' +
             icon('chat') +
-            'Ajustar con Undilly</button>' +
-            btn('cancel', 'Cambiar obstáculo', 'minor') +
+            `${tr('focus.adjust')}</button>` +
+            btn('cancel', tr('focus.obstacle'), 'minor') +
             '</div>')
       if (a.started) {
         timer = setInterval(updateClock, 500)
@@ -1687,33 +1671,34 @@ function renderPage() {
       }
     }
   } else if (view === 'block') {
-    message('Cuéntame qué te frena y elegimos una sola cosa que puedas hacer ahora.')
+    const selectedTask = state.tasks.find((t) => t.id === draft.taskId)
+    const last = current?.advances.at(-1)?.record
+    const example =
+      selectedTask?.sample || state.tasks.find((t) => t.sample && t.project === draft.task)?.sample
+    message(tr('focus.clarify'))
     panel.innerHTML =
-      label(returning ? 'Retomar meta' : 'Tu tarea') +
-      (returning ? '<h1>¿Cómo <em>seguimos?</em></h1>' : '<h1>¿Qué te <em>frena?</em></h1>') +
+      label(returning ? tr('focus.resume') : tr('focus.task')) +
+      (returning
+        ? `<h1>${tr('focus.continueIntro')} <em>${tr('focus.continueEnd')}</em></h1>`
+        : `<h1>${tr('focus.blockIntro')} <em>${tr('focus.blockEnd')}</em></h1>`) +
       '<strong>' +
       esc(
-        state.tasks.find((t) => t.id === draft.taskId)?.title ||
-          (returning ? projectTitle(draft.task) : draft.task),
+        sampleText(selectedTask?.title, selectedTask?.sample, tr) ||
+          sampleText(returning ? projectTitle(draft.task) : draft.task, example, tr),
       ) +
       '</strong>' +
       (returning
         ? '<div class="upNext"><b>' +
-          (reference
-            ? 'Siguiente paso'
-            : current.advances.at(-1).record.progress
-              ? 'Último avance'
-              : 'Último paso sugerido') +
+          (reference ? tr('history.next') : last.progress ? tr('focus.latest') : tr('focus.suggested')) +
           '</b>' +
           esc(
             reference ||
-              current.advances.at(-1).record.progress ||
-              suggestion(current.advances.at(-1).record.step),
+              sampleText(last.progress || suggestion(last.step), last.completedTask && example, tr),
           ) +
-          '</div><label>¿Qué te frena hoy?</label>'
+          `</div><label>${tr('focus.blocked')}</label>`
         : '') +
       '<div class="row">' +
-      Object.entries(obstacles)
+      Object.entries(obstacles())
         .map(
           ([key, name]) =>
             '<button data-block="' +
@@ -1727,29 +1712,30 @@ function renderPage() {
             '</button>',
         )
         .join('') +
-      '</div><details class="taskMotive" id="reasonDetails"><summary>Motivo de esta tarea <small>· Opcional</small></summary><label for="why">¿Por qué te importa?</label><textarea id="why" rows="2" maxlength="240" placeholder="Ej. Quiero vivir de mis ideas">' +
+      `</div><details class="taskMotive" id="reasonDetails"><summary>${tr('motivation.task')} <small>${tr('focus.optional')}</small></summary><label for="why">${tr('motivation.why')}</label><textarea id="why" rows="2" maxlength="240" placeholder="${tr('motivation.example')}">` +
       esc(draft.why) +
-      '</textarea><small>Si lo dejas vacío, usaré los motivadores de tu perfil.</small></details>' +
+      `</textarea><small>${tr('motivation.fallback')}</small></details>` +
       (available('openrouter')
-        ? '<label><input type="checkbox" id="ai" checked> Enviar a Undilly para su procesamiento</label>'
+        ? `<label><input type="checkbox" id="ai" checked> ${tr('focus.process')}</label>`
         : '') +
-      btn('plan', returning ? 'Continuar con el siguiente paso' : 'Encontrar mi primer paso') +
-      btn('home', 'Volver', 'secondary')
+      btn('plan', returning ? tr('focus.proceed') : tr('focus.find')) +
+      btn('home', tr('common.back'), 'secondary')
   } else if (view === 'thanks') {
-    message('Hoy ya tienes algo sobre lo que construir.', 'happy')
+    message(tr('finish.encouragement'), 'happy')
     panel.innerHTML =
-      label('Avance guardado') +
-      '<h1>Paso ' +
-      projects[0].advances.length +
-      ' <em>guardado.</em></h1>' +
-      quote(h[0].progress || projectTitle(h[0].task)) +
-      btn('history', 'Ver mi progreso') +
+      label(tr('finish.saved')) +
+      `<h1>${tr('focus.number', { number: projects[0].advances.length })} <em>${tr('finish.savedEnd')}</em></h1>` +
+      quote(
+        h[0].progress ||
+          projectTitle(sampleText(h[0].task, state.tasks.find((t) => t.id === h[0].taskId)?.sample, tr)),
+      ) +
+      btn('history', tr('finish.progress')) +
       (h[0].taskId && state.tasks.some((t) => t.id === h[0].taskId && !t.completed)
         ? '<button class="secondary" data-do="review" data-id="' +
           esc(h[0].taskId) +
-          '">Revisar o completar tarea</button>'
+          `">${tr('finish.review')}</button>`
         : '') +
-      btn('home', 'Ver mis tareas', 'secondary')
+      btn('home', tr('finish.tasks'), 'secondary')
   } else {
     view = 'home'
     displayWorkspace()
@@ -1762,34 +1748,34 @@ function renderPage() {
 function personal() {
   const { name, goal } = state.profile || {}
   modal.innerHTML =
-    '<div class="line"><h2>Mi perfil</h2>' +
+    `<div class="line"><h2>${tr('profile.title')}</h2>` +
     btn('close', '✕', 'circle') +
-    '</div><label for="name">¿Cómo te llamo?</label><input id="name" maxlength="32" value="' +
+    `</div><label for="name">${tr('profile.name')}</label><input id="name" maxlength="32" value="` +
     esc(name) +
-    '" placeholder="Tu nombre o apodo"><label for="goal">Mis motivadores</label><p>¿Qué te inspira a seguir, incluso cuando cuesta empezar?</p><textarea id="goal" rows="4" maxlength="240" placeholder="Ej. Tener energía para jugar con mis hijos y vivir de mi negocio.">' +
+    `" placeholder="${tr('profile.placeholder')}"><label for="goal">${tr('profile.motivations')}</label><p>${tr('profile.why')}</p><textarea id="goal" rows="4" maxlength="240" placeholder="${tr('profile.example')}">` +
     esc(goal) +
-    '</textarea><p>Undilly los usará en tus conversaciones y tareas. Si una tarea tiene un motivo propio, usará ese motivo. Puedes dejar ambos en blanco.</p>' +
-    btn('saveprofile', 'Guardar perfil')
+    `</textarea><p>${tr('profile.use')}</p>` +
+    btn('saveprofile', tr('profile.save'))
   if (!modal.open) modal.showModal()
 }
 function editMotive() {
   const t = currentTask()
   if (!t) return
   modal.innerHTML =
-    '<div class="line"><h2>Motivo de esta tarea</h2>' +
+    `<div class="line"><h2>${tr('motivation.task')}</h2>` +
     btn('close', '✕', 'circle') +
-    '</div><label for="editReason">¿Por qué te importa?</label><textarea id="editReason" rows="3" maxlength="240">' +
+    `</div><label for="editReason">${tr('motivation.why')}</label><textarea id="editReason" rows="3" maxlength="240">` +
     esc(t.motive) +
-    '</textarea><p>Déjalo vacío para usar los motivadores de tu perfil.</p>' +
-    btn('saveMotive', 'Guardar motivo')
+    `</textarea><p>${tr('profile.default')}</p>` +
+    btn('saveMotive', tr('profile.saveMotive'))
   modal.showModal()
   $('editReason').focus()
 }
 function spaceSettings() {
   if (state.space.owner)
     return (
-      '<div class="spaceInfo"><b>Mi espacio personal</b><p>Tus metas se conservan al cerrar sesión. Para volver a entrar, genera otro código.</p>' +
-      btn('logout', 'Cerrar sesión', 'chip') +
+      `<div class="spaceInfo"><b>${tr('space.personal')}</b><p>${tr('space.retained')}</p>` +
+      btn('logout', tr('space.logout'), 'chip') +
       '</div>'
     )
   const empty =
@@ -1798,19 +1784,17 @@ function spaceSettings() {
     !state.history.length &&
     !Object.values(state.profile).some(Boolean)
   return (
-    '<div class="spaceInfo"><b>Sesión de demostración</b><p>Este espacio se comparte entre las pestañas de este navegador. Se elimina tras 7 días sin uso o al salir de la demo.</p>' +
-    (empty
-      ? btn('showLink', 'Acceder a mi espacio anterior', 'chip')
-      : btn('logout', 'Salir y borrar esta demo', 'chip')) +
+    `<div class="spaceInfo"><b>${tr('space.demo')}</b><p>${tr('space.expiry')}</p>` +
+    (empty ? btn('showLink', tr('space.restore'), 'chip') : btn('logout', tr('space.exit'), 'chip')) +
     '</div>'
   )
 }
 function linkForm() {
   modal.innerHTML =
-    '<div class="line"><h2>Mi espacio anterior</h2>' +
+    `<div class="line"><h2>${tr('space.previous')}</h2>` +
     btn('close', '✕', 'circle') +
-    '</div><p>Para recuperar tus metas originales, genera un código desde la terminal del proyecto con <code>npm run mi-espacio</code>. Solo el administrador puede hacerlo.</p><div class="spaceInfo"><label for="pairCode">Código de un solo uso</label><input type="password" autocomplete="one-time-code" id="pairCode" maxlength="32" spellcheck="false" /><p>Vence en 5 minutos. Al entrar se cerrará la sesión personal anterior.</p>' +
-    btn('link', 'Acceder') +
+    `</div><p>${tr('space.instructions')} <code>npm run mi-espacio</code>${tr('space.admin')}</p><div class="spaceInfo"><label for="pairCode">${tr('space.code')}</label><input type="password" autocomplete="one-time-code" id="pairCode" maxlength="32" spellcheck="false" /><p>${tr('space.expires')}</p>` +
+    btn('link', tr('space.connect')) +
     '</div>'
   $('pairCode').focus()
   $('pairCode').onkeydown = (e) => {
@@ -1820,30 +1804,20 @@ function linkForm() {
 function demoUsage() {
   const { limit, used, remaining } = state.budget
   return (
-    '<section class="demoUsage" aria-label="Uso de voz"><div class="line"><strong>Límite de voz en DEMO</strong><span>' +
-    chars(used) +
-    ' de ' +
-    chars(limit) +
-    '</span></div><progress aria-label="Caracteres de voz usados" value="' +
+    `<section class="demoUsage" aria-label="${tr('budget.usage')}"><div class="line"><strong>${tr('budget.title')}</strong><span>` +
+    tr('budget.meter', { used: chars(used), limit: chars(limit) }) +
+    `</span></div><progress aria-label="${tr('budget.characters')}" value="` +
     used +
     '" max="' +
     limit +
     '"></progress><small>' +
     (state.budget.visitor
-      ? 'La demo comparte ' +
-        chars(limit) +
-        ' caracteres de voz. Tu sesión puede usar hasta ' +
-        chars(state.budget.visitor.limit) +
-        '. ' +
-        (remaining
-          ? 'Te quedan ' + chars(remaining) + '.'
-          : 'Se agotó la voz disponible. Puedes seguir por escrito.')
-      : remaining === 0
-        ? 'Se agotó la voz de esta demo. Puedes seguir por escrito.'
-        : 'Esta demo incluye ' +
-          chars(limit) +
-          ' caracteres de voz compartidos. ' +
-          (remaining === 1 ? 'Queda 1 carácter.' : 'Quedan ' + chars(remaining) + '.')) +
+      ? tr('budget.share', { limit: chars(limit), personal: chars(state.budget.visitor.limit) })
+      : tr('budget.includes', { limit: chars(limit) })) +
+    ' ' +
+    (remaining
+      ? tr('voice.left', { count: remaining, number: chars(remaining) })
+      : tr(state.budget.visitor ? 'budget.visitorEmpty' : 'budget.depleted')) +
     '</small></section>'
   )
 }
@@ -1851,48 +1825,47 @@ function settings() {
   const exhausted = state.budget.remaining === 0
   if (exhausted || !available('elevenlabs')) autoVoice = false
   modal.innerHTML =
-    '<div class="line"><h2>Ajustes</h2>' +
+    `<div class="line"><h2>${tr('settings.title')}</h2>` +
     btn('close', '✕', 'circle') +
     '</div>' +
-    btn('personal', 'Mi perfil · Mis motivadores', 'chip') +
+    btn('personal', tr('settings.profile'), 'chip') +
+    btn('autoLanguage', tr('header.automatic'), 'chip') +
     spaceSettings() +
-    '<h3>Voz de Undilly</h3><p>' +
+    `<h3>${tr('settings.voice')}</h3><p>` +
     esc(state.companion.voice.name) +
-    ' · Español de México</p>' +
+    ` · ${tr('settings.accent')}</p>` +
     demoUsage() +
     (exhausted
       ? ''
       : available('elevenlabs')
         ? '<div id="demoControls"><label><input type="checkbox" id="autoVoice" aria-describedby="readHelp" ' +
           (autoVoice ? 'checked' : '') +
-          '> Leer respuestas en voz alta</label><p id="readHelp">Undilly leerá las respuestas del chat y algunas indicaciones sin activar el micrófono. Cada audio nuevo consume caracteres de la demo. La lectura se desactiva al recargar.</p>' +
-          btn('sample', 'Probar voz', 'chip') +
+          `> ${tr('settings.readAloud')}</label><p id="readHelp">${tr('settings.explain')}</p>` +
+          btn('sample', tr('settings.sample'), 'chip') +
           '</div>'
-        : '<p>La narración no está disponible en este momento.</p>') +
-    '<h3>Privacidad</h3><p>Tu perfil, tus tareas y tus avances pertenecen a este espacio. Si compartes dispositivo, usa un perfil de navegador distinto para cada persona. Al dictar puedes revisar el texto. En la conversación de voz, cada turno se envía automáticamente a Undilly al hacer una pausa. El micrófono se cierra al salir o cambiar de pestaña.</p>' +
-    '<details><summary>Detalles del proyecto</summary>' +
-    '<p>Undilly usa OpenRouter para transcribir el audio y proponer pasos, y ElevenLabs para generar la voz y sincronizar la boca del avatar.</p>' +
+        : `<p>${tr('voice.narrationOff')}</p>`) +
+    `<h3>${tr('settings.privacy')}</h3><p>${tr('settings.policy')}</p>` +
+    `<details><summary>${tr('settings.details')}</summary>` +
+    `<p>${tr('settings.providers')}</p>` +
     '<p>' +
-    (state.info.sprite
-      ? 'Este espacio funciona en Sprites 2 de Fly.io. Sus administradores pueden acceder a los datos guardados.'
-      : 'Este espacio se guarda en tu equipo.') +
+    (state.info.sprite ? tr('settings.sprite') : tr('settings.local')) +
     '</p>' +
     '<p>OpenRouter · ' +
-    (available('openrouter') ? 'conectado' : 'sin conectar') +
+    (available('openrouter') ? tr('settings.connected') : tr('settings.disconnected')) +
     '<br>ElevenLabs · ' +
-    (available('elevenlabs') ? 'conectado' : 'sin voz disponible') +
+    (available('elevenlabs') ? tr('settings.connected') : tr('settings.noVoice')) +
     '</p>' +
-    '<p>En una conversación se procesan la meta, la tarea, el motivo y los mensajes recientes. Al ajustar un paso también se usa el paso actual y lo que te frena. La conversación dura hasta que recargas o creas la tarea. Al personalizar el paso, se envían la tarea, el motivo, el bloqueo, la sugerencia anterior y el siguiente paso pendiente. Tus notas de avance quedan en tu historial. Al narrar, se envía el texto que vas a escuchar. Las solicitudes pueden tener costo.</p>' +
-    (state.companion.voice.preview
+    `<p>${tr('settings.processing')}</p>` +
+    (state.companion.voice.preview && code === 'es'
       ? '<p><a href="' +
         esc(state.companion.voice.preview) +
-        '" target="_blank" rel="noopener noreferrer">Muestra de ' +
+        `" target="_blank" rel="noopener noreferrer">${tr('settings.preview')} ` +
         esc(state.companion.voice.name) +
         ' ↗</a></p>'
       : '') +
-    btn('refresh', 'Actualizar conexiones', 'chip') +
+    btn('refresh', tr('settings.refresh'), 'chip') +
     '</details>' +
-    btn('reset', 'Borrar mis datos', 'secondary danger')
+    btn('reset', tr('settings.delete'), 'secondary danger')
   modal.showModal()
   if ($('autoVoice'))
     $('autoVoice').onchange = () => {
@@ -1901,9 +1874,43 @@ function settings() {
       voiceLabel()
     }
 }
+// Only replace presentation. Keep drafts, deadline, chat and the running timer in memory.
+function changeLanguage(choice) {
+  if (choice === code) return
+  if (recording) return toast(tr('feedback.stop'))
+  if (voiceSession) leaveVoice()
+  const fields = [...panel.querySelectorAll('input[id],textarea[id],select[id]')].map((el) => ({
+    id: el.id,
+    value: el.value,
+    checked: el.checked,
+  }))
+  const expanded = [...panel.querySelectorAll('details')].map((el) => el.open)
+  const minutes = preset
+  const mode = $('deadline')?.querySelector('.chip[aria-pressed=true]')?.dataset.do
+  const hour = $('periods')?.querySelector('[aria-pressed=true]')?.dataset.hour
+  const persisted = setLanguage(choice)
+  if (chat?.guard) chat.guard.reply = tr('guard.' + chat.guard.guard)
+  $('checkin').dataset.key = ''
+  render()
+  for (const { id, value, checked } of fields) {
+    const el = $(id)
+    if (!el) continue
+    el.value = value
+    if (el.type === 'checkbox') el.checked = checked
+  }
+  panel.querySelectorAll('details').forEach((el, i) => (el.open = !!expanded[i]))
+  $('group')?.onchange?.()
+  updateNext()
+  if ($('due')) setDue(minutes, mode || 'preset', { date: $('due').value, hour })
+  if (modal.open) settings()
+  toast(tr(persisted ? 'header.switched' : 'header.noStorage'))
+}
+
 async function action(b) {
-  if (busy) return toast('Estoy procesando tu solicitud…')
+  if (busy) return toast(tr('feedback.busy'))
   const op = b.dataset.do
+  if (op === 'language' || op === 'autoLanguage') return changeLanguage(b.dataset.language)
+
   if (op === 'tip') {
     const text = $(b.getAttribute('aria-controls'))
     text.hidden = !text.hidden
@@ -1917,7 +1924,7 @@ async function action(b) {
   }
   if (voiceSession) {
     if (op === 'callControl') return callControl()
-    if (op === 'hangup') return leaveVoice('Conversación de voz terminada.')
+    if (op === 'hangup') return leaveVoice(tr('call.ended'))
     if (op === 'speak' || op === 'startVoice') return
     if (op !== 'snooze') leaveVoice()
   }
@@ -1931,11 +1938,10 @@ async function action(b) {
     op === 'review' &&
     b.closest('#checkin') &&
     ['form', 'finish', 'block'].includes(view) &&
-    !confirm('¿Dejar este formulario para revisar la tarea? Los cambios sin guardar se perderán.')
+    !confirm(tr('feedback.leave'))
   )
     return
-  if (recording && (op !== 'mic' || !b.classList.contains('record')))
-    return toast('Termina el dictado para continuar.')
+  if (recording && (op !== 'mic' || !b.classList.contains('record'))) return toast(tr('feedback.stop'))
   if (b.dataset.block) {
     draft.block = b.dataset.block
     for (const el of document.querySelectorAll('[data-block]')) {
@@ -1954,17 +1960,16 @@ async function action(b) {
     if (op === 'examples') {
       state = { ...state, ...(await call('examples', {})) }
       if (openSample('cv')) return
-      return toast('Ya tienes una meta con el mismo nombre. Conservé tu progreso.')
+      return toast(tr('feedback.duplicate'))
     }
     if (op === 'showLink') return linkForm()
     if (op === 'link' || op === 'logout') {
-      if (op === 'logout' && !state.space.owner && !confirm('¿Salir y eliminar los datos de esta demo?'))
-        return
-      if (op === 'link' && !$('pairCode').value.trim()) return toast('Escribe tu código.')
+      if (op === 'logout' && !state.space.owner && !confirm(tr('feedback.exit'))) return
+      if (op === 'link' && !$('pairCode').value.trim()) return toast(tr('feedback.code'))
       await call(op, op === 'link' ? { code: $('pairCode').value.trim() } : {})
       silence()
       changes?.postMessage('session')
-      document.body.textContent = 'Cambiando de sesión…'
+      document.body.textContent = tr('session.switching')
       return location.replace('/')
     }
     if (op === 'preset') return setDue(Number(b.dataset.min))
@@ -1986,11 +1991,11 @@ async function action(b) {
     if (op === 'applyStep') {
       if (chat.guard) return
       if (!chat.adjustId || !chat.step || chat.adjustId !== a?.id || a.started || chat.original !== a.step)
-        return toast('El paso cambió. Vuelve a tu sesión para revisarlo.')
+        return toast(tr('feedback.stale'))
       state = { ...state, ...(await call('refine', { step: chat.step })) }
       chat = null
       go('focus')
-      return toast('Paso actualizado. Puedes empezar cuando quieras.')
+      return toast(tr('feedback.updated'))
     }
     if (op === 'send') return await sendChat()
     if (op === 'convert') {
@@ -2012,14 +2017,14 @@ async function action(b) {
       return go(model.returnTo)
     }
     if (op === 'move') {
-      model = { title: currentTask().title, move: true, returnTo: 'review' }
+      model = { title: currentTask().title, sample: currentTask().sample, move: true, returnTo: 'review' }
       return go('form')
     }
     if (op === 'saveTask') {
       const title = $('task')?.value.trim()
       if (!model.move && !title) {
         $('task').focus()
-        return toast('Escribe el nombre de la tarea.')
+        return toast(tr('feedback.title'))
       }
       const due = readDue()
       if (!due) return
@@ -2044,7 +2049,7 @@ async function action(b) {
       }
       if (model.move) review(currentId)
       else go('home')
-      return toast((model.move ? 'Nueva fecha' : 'Tarea guardada') + ' · ' + fmt(due))
+      return toast((model.move ? tr('feedback.date') : tr('feedback.saved')) + ' · ' + fmt(due))
     }
     if (op === 'later' || op === 'snooze' || op === 'complete') {
       const complete = op === 'complete'
@@ -2057,11 +2062,7 @@ async function action(b) {
       if (op !== 'snooze' || view === 'home') go('home')
       checkDue()
       return toast(
-        complete && t.sample
-          ? 'Tarea de ejemplo completada.'
-          : complete
-            ? 'Tarea completada. Guardé tu avance y detuve los avisos.'
-            : 'Te lo recordaré en 30 minutos.',
+        complete && t.sample ? tr('feedback.sample') : complete ? tr('feedback.done') : tr('feedback.remind'),
       )
     }
     if (op === 'work') {
@@ -2094,7 +2095,7 @@ async function action(b) {
     }
     if (['mapReview', 'mapComplete', 'mapAdd', 'reachGoal', 'reopenGoal'].includes(op)) {
       const goal = selectedGoal()
-      const { steps, current } = trail(goal)
+      const { steps, current } = trail(goal, tr)
       const item = steps[mapPin ?? current]
       if (op === 'mapReview') {
         overview.close()
@@ -2130,7 +2131,7 @@ async function action(b) {
     if (op === 'sample') {
       modal.close()
       silence()
-      return await speak(sample)
+      return await speak(tr('voice.intro'))
     }
     if (op === 'speak' && view === 'chat' && chat.guard) return
     if (op === 'speak') return await speak(spokenText())
@@ -2161,14 +2162,14 @@ async function action(b) {
       state = { ...state, ...(await call('profile', { name: $('name').value, goal: $('goal').value })) }
       modal.close()
       if (['home', 'review'].includes(view)) render()
-      return toast('Perfil guardado.')
+      return toast(tr('feedback.profile'))
     }
     if (op === 'editMotive') return editMotive()
     if (op === 'saveMotive') {
       await saveTask({ action: 'motive', taskId: currentId, motive: $('editReason').value })
       modal.close()
       render()
-      return toast('Motivo actualizado.')
+      return toast(tr('feedback.reason'))
     }
     if (op === 'close') {
       modal.close()
@@ -2183,8 +2184,7 @@ async function action(b) {
       modal.querySelector('details').open = true
       return
     }
-    if (op === 'reset' && !confirm('¿Borrar las tareas, avisos, perfil y todo el historial de Undilly?'))
-      return
+    if (op === 'reset' && !confirm(tr('feedback.delete'))) return
     if (op === 'history') $('notice').hidden = true
     if (op === 'history' && state.active && !selectedProject) selectedProject = projectKey(state.active.task)
     if (op.startsWith('resume')) {
@@ -2242,23 +2242,16 @@ async function action(b) {
       narrate()
   } catch (err) {
     if (err.detail) return showGuard(err.detail)
-    if (err.message === '403' && op === 'link')
-      return toast('Código incorrecto o vencido. Genera otro desde la terminal.')
-    if (err.message === 'daily') return toast(dailyNotice)
-    if (err.message === '422' && op === 'applyStep')
-      return toast('El nuevo paso no cabe en este tiempo. Conservé el anterior.')
-    if (err.message === '422') return toast('Revisa la fecha y hora estimadas.')
-    if (err.name === 'TimeoutError')
-      return toast('Está tardando demasiado. Revisa tus tareas antes de volver a intentar.')
+    if (err.message === '403' && op === 'link') return toast(tr('feedback.access'))
+    if (err.message === 'daily') return toast(tr('call.daily'))
+    if (err.message === '422' && op === 'applyStep') return toast(tr('feedback.duration'))
+    if (err.message === '422') return toast(tr('feedback.invalidDate'))
+    if (err.name === 'TimeoutError') return toast(tr('feedback.timeout'))
     if (err.message === '409') {
-      toast('Tu sesión cambió en otra pestaña. Actualizando…')
+      toast(tr('feedback.changed'))
       return location.reload()
     }
-    toast(
-      err.message === '429'
-        ? 'Espera un minuto antes de volver a intentarlo.'
-        : 'No se completó la acción. Revisa la conexión o los permisos.',
-    )
+    toast(err.message === '429' ? tr('feedback.retry') : tr('feedback.failed'))
     if (op === 'plan') mood('idle')
   } finally {
     restore()
@@ -2291,9 +2284,9 @@ async function init() {
     if (!openSample(location.hash.slice(1))) render()
     watchReminders()
   } catch {
-    panel.textContent = 'No pude abrir tu espacio. '
+    panel.textContent = `${tr('feedback.open')} `
     const b = document.createElement('button')
-    b.textContent = 'Reintentar'
+    b.textContent = tr('feedback.retryButton')
     b.onclick = init
     panel.append(b)
   }

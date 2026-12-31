@@ -28,7 +28,7 @@ const fs = require('node:fs'),
       executablePath: process.env.CHROME_PATH,
       args: ['--enable-unsafe-swiftshader'],
     })
-    const p = await browser.newPage({ viewport: { width: 1440, height: 860 } })
+    const p = await browser.newPage({ locale: 'es-MX', viewport: { width: 1440, height: 860 } })
     const errors = []
     p.setDefaultTimeout(10000)
     p.on('pageerror', (e) => {

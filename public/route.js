@@ -1,3 +1,5 @@
+import { tr } from './language.js'
+import { sampleText } from './i18n.js'
 import { trail, projectTitle } from './projects.js'
 import { icon, fmt } from './workspace.js'
 
@@ -19,19 +21,20 @@ const curves = [
   'C681 81 682 219 811 203',
 ]
 const size = 6
-const landscapes = [
-  ['isla', 'Isla'],
-  ['bosque', 'Bosque'],
-  ['montanas', 'Montañas'],
-  ['desierto', 'Desierto'],
-  ['castillo', 'Castillo'],
+const landscapes = () => [
+  ['isla', tr('map.island')],
+  ['bosque', tr('map.forest')],
+  ['montanas', tr('map.mountains')],
+  ['desierto', tr('map.desert')],
+  ['castillo', tr('map.castle')],
 ]
 function scene(index) {
-  return landscapes[index % landscapes.length]
+  const options = landscapes()
+  return options[index % options.length]
 }
 // On an exact multiple of six, show the treasure until another task is scheduled.
 function journey(goal) {
-  const { steps, current } = trail(goal)
+  const { steps, current } = trail(goal, tr)
   if (current > 0 && current % size === 0 && steps[current]?.kind === 'new') steps.pop()
   return { steps, current, now: current === steps.length ? -1 : current }
 }
@@ -145,21 +148,24 @@ export function routeView({ esc, btn }) {
               (done ? icon('check') : item.kind === 'new' ? '+' : n + 1) +
               '</span>',
             done ? 'passed' : now ? 'here' : 'future',
-            (done ? 'Avance ' : now ? 'Ahora · ' : 'Tarea ') + (n + 1) + ' · ' + item.title,
+            (done ? `${tr('map.progress')} ` : now ? `${tr('map.now')} ` : `${tr('map.task')} `) +
+              (n + 1) +
+              ' · ' +
+              item.title,
             n,
           )
         })
         .join('')}
-      ${node(6, end ? (goal.reached ? openChest : chest) : '<span class="pinFace">→</span>', end ? 'treasure' + (goal.reached ? ' achieved' : '') : 'future', end ? (goal.reached ? 'Meta alcanzada' : 'Ver destino') : 'Siguiente tramo', end ? -1 : start + size)}
+      ${node(6, end ? (goal.reached ? openChest : chest) : '<span class="pinFace">→</span>', end ? 'treasure' + (goal.reached ? ' achieved' : '') : 'future', end ? (goal.reached ? tr('history.reached') : tr('map.destination')) : tr('map.next'), end ? -1 : start + size)}
     </span>`
   }
   function preview(goal) {
     const { steps, current } = journey(goal)
     const page = Math.floor(Math.min(current, steps.length - 1) / size)
     return (
-      '<button class="mapPreview" data-do="overview" aria-label="Explorar el mapa de mi meta" aria-haspopup="dialog">' +
+      `<button class="mapPreview" data-do="overview" aria-label="${tr('map.exploreGoal')}" aria-haspopup="dialog">` +
       board(goal, page, null, true, false) +
-      '<span class="previewLink">Explorar mapa ' +
+      `<span class="previewLink">${tr('map.explore')} ` +
       icon('go') +
       '</span></button>'
     )
@@ -177,55 +183,57 @@ export function routeView({ esc, btn }) {
     const now = position
     const hasNext = remaining || goal.active
     const goNow =
-      focus === now ? '' : btn('mapNow', complete ? 'Volver a la meta' : 'Volver al paso actual', 'secondary')
-    const title = item?.title || projectTitle(goal.task)
+      focus === now ? '' : btn('mapNow', complete ? tr('map.back') : tr('map.current'), 'secondary')
+    const title = item?.title || projectTitle(sampleText(goal.task, goal.sample, tr))
     const when = item?.time ?? goal.reached
     const subtitle =
       item?.kind === 'done'
         ? item.label + ' · ' + (focus + 1)
         : !item
           ? complete
-            ? '¡Meta alcanzada!'
-            : 'Destino'
+            ? tr('map.achieved')
+            : tr('map.end')
           : item.kind === 'active'
-            ? 'En curso'
+            ? tr('history.active')
             : focus === current
-              ? 'Tu siguiente paso'
-              : 'Tarea ' + (focus + 1)
+              ? tr('focus.next')
+              : `${tr('map.task')} ` + (focus + 1)
     let action = ''
     if (item?.kind === 'done')
-      action = '<button class="outline" data-do="note" data-index="' + item.index + '">Editar avance</button>'
+      action =
+        '<button class="outline" data-do="note" data-index="' +
+        item.index +
+        `">${tr('history.edit')}</button>`
     else if (item?.kind === 'task' || item?.kind === 'active') {
       action =
-        btn('mapReview', item.kind === 'active' ? 'Continuar mi paso' : 'Ver tarea') +
-        (item.id ? btn('mapComplete', 'Marcar como completada', 'outline') : '')
-    } else if (complete) action = btn('reopenGoal', 'Reabrir meta', 'outline')
-    else if (!item && hasNext)
-      action = '<p>Completa las tareas pendientes y decide cuándo has alcanzado tu meta.</p>'
+        btn('mapReview', item.kind === 'active' ? tr('map.resume') : tr('history.review')) +
+        (item.id ? btn('mapComplete', tr('task.complete'), 'outline') : '')
+    } else if (complete) action = btn('reopenGoal', tr('map.reopen'), 'outline')
+    else if (!item && hasNext) action = `<p>${tr('map.finish')}</p>`
     else
       action =
-        (goal.next ? btn('mapAdd', 'Programar este paso') : btn('mapAdd', 'Agregar tarea')) +
-        (eligible ? btn('reachGoal', 'Ya alcancé mi meta', 'outline') : '')
+        (goal.next ? btn('mapAdd', tr('map.schedule')) : btn('mapAdd', tr('history.add'))) +
+        (eligible ? btn('reachGoal', tr('map.reach'), 'outline') : '')
     const list = steps.slice(page * size, page * size + size)
     return `<div class="mapGrid">
       <div class="chart">
         <div class="paging">
-          ${pages > 1 ? `<button class="circle" data-do="pin" data-pin="${(page - 1) * size}" aria-label="Tramo anterior" ${page ? '' : 'disabled'}>←</button>` : ''}
-          <div class="regionTitle"><span>Tramo ${page + 1}${pages > 1 ? ' de ' + pages : ''} · <b>${scene(page)[1]}</b>${pages > 1 ? ' ▾' : ''}</span>
-          ${pages > 1 ? `<select id="landscape" aria-label="Ir a otro tramo">${Array.from({ length: pages }, (_, i) => `<option value="${i * size}" ${i === page ? 'selected' : ''}>${i + 1} · ${scene(i)[1]}${Math.floor(Math.min(current, steps.length - 1) / size) === i ? ' · Actual' : ''}</option>`).join('')}</select>` : ''}</div>
-          ${pages > 1 ? `<button class="circle" data-do="pin" data-pin="${(page + 1) * size}" aria-label="Tramo siguiente" ${page + 1 < pages ? '' : 'disabled'}>→</button>` : ''}
+          ${pages > 1 ? `<button class="circle" data-do="pin" data-pin="${(page - 1) * size}" aria-label="${tr('map.previous')}" ${page ? '' : 'disabled'}>←</button>` : ''}
+          <div class="regionTitle"><span>${tr(pages > 1 ? 'map.paging' : 'map.stage', { stage: page + 1, total: pages })} · <b>${scene(page)[1]}</b>${pages > 1 ? ' ▾' : ''}</span>
+          ${pages > 1 ? `<select id="landscape" aria-label="${tr('map.jump')}">${Array.from({ length: pages }, (_, i) => `<option value="${i * size}" ${i === page ? 'selected' : ''}>${i + 1} · ${scene(i)[1]}${Math.floor(Math.min(current, steps.length - 1) / size) === i ? ` ${tr('map.active')}` : ''}</option>`).join('')}</select>` : ''}</div>
+          ${pages > 1 ? `<button class="circle" data-do="pin" data-pin="${(page + 1) * size}" aria-label="${tr('map.forward')}" ${page + 1 < pages ? '' : 'disabled'}>→</button>` : ''}
         </div>
         ${board(goal, page, focus, false, flash)}
         <div class="mapFoot">
-          <div class="key">${complete ? '<span>' + icon('check') + 'Meta alcanzada</span>' : '<span>' + icon('check') + 'Logrado</span><span><i></i>Ahora</span><span><i></i>Pendiente</span>'}</div>
+          <div class="key">${complete ? '<span>' + icon('check') + `${tr('history.reached')}</span>` : '<span>' + icon('check') + `${tr('map.done')}</span><span><i></i>${tr('map.present')}</span><span><i></i>${tr('map.pending')}</span>`}</div>
         </div>
       </div>
       <aside class="itinerary">
         <div class="mapInfo" aria-live="polite"><div class="tag">${subtitle}</div><h2>${esc(title)}</h2>
         ${when ? '<div class="pinWhen">' + icon('clock') + fmt(when) + '</div>' : ''}
         ${action}${goNow}</div>
-        <div class="waypoints"><div class="line"><strong>En este tramo</strong>${!complete && hasNext ? btn('mapAdd', '+ Tarea', 'minor') : ''}</div>
-        ${list.map((s, i) => `<button data-do="pin" data-pin="${page * size + i}" aria-pressed="${page * size + i === focus}"><span class="marker ${s.kind}">${s.kind === 'done' ? icon('check') : s.kind === 'new' ? '+' : page * size + i + 1}</span><span>${s.kind === 'new' && !goal.next ? 'Definir el siguiente paso' : esc(s.title)}</span>${icon('go')}</button>`).join('')}</div>
+        <div class="waypoints"><div class="line"><strong>${tr('map.section')}</strong>${!complete && hasNext ? btn('mapAdd', tr('map.add'), 'minor') : ''}</div>
+        ${list.map((s, i) => `<button data-do="pin" data-pin="${page * size + i}" aria-pressed="${page * size + i === focus}"><span class="marker ${s.kind}">${s.kind === 'done' ? icon('check') : s.kind === 'new' ? '+' : page * size + i + 1}</span><span>${s.kind === 'new' && !goal.next ? tr('map.choose') : esc(s.title)}</span>${icon('go')}</button>`).join('')}</div>
       </aside></div>`
   }
   return { preview, map }

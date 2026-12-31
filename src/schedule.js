@@ -27,10 +27,15 @@ export function reminder(task, now = Date.now()) {
   return at || null
 }
 export function hintMinutes(text) {
-  const match = text
+  const normalized = text.replace(/\bhalf an? hour\b/gi, '30 minutes')
+  const match = normalized
     .toLowerCase()
-    .match(/\b(?:en |dentro de )?(\d{1,4}|una?|dos|tres|media)\s*(minutos?|min|horas?|h|d[ií]as?)\b/u)
+    .match(
+      /\b(?:en |dentro de )?(\d{1,4}|una?|dos|tres|media|an?|one|two|three)\s*(minutos?|minutes?|mins?|horas?|hours?|hrs?|h|d[ií]as?|days?)\b/u,
+    )
   if (!match) return null
-  const n = Number(match[1]) || { un: 1, una: 1, dos: 2, tres: 3, media: 0.5 }[match[1]]
+  const n =
+    Number(match[1]) ||
+    { un: 1, una: 1, dos: 2, tres: 3, media: 0.5, a: 1, an: 1, one: 1, two: 2, three: 3 }[match[1]]
   return n * (/^h/.test(match[2]) ? 60 : /^d/.test(match[2]) ? 1440 : 1) || null
 }

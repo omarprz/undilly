@@ -33,8 +33,8 @@ const fs = require('node:fs'),
       executablePath: process.env.CHROME_PATH,
       args: ['--enable-unsafe-swiftshader'],
     })
-    const a = await browser.newPage({ viewport: { width: 390, height: 844 } })
-    const b = await browser.newPage()
+    const a = await browser.newPage({ locale: 'es-MX', viewport: { width: 390, height: 844 } })
+    const b = await browser.newPage({ locale: 'es-MX' })
     const errors = []
     for (const p of [a, b]) {
       p.setDefaultTimeout(12000)

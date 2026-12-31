@@ -1,3 +1,5 @@
+import { tr, locale, code } from './language.js'
+import { sampleText } from './i18n.js'
 import { projectTitle, projectKey } from './projects.js'
 import { reminder } from './schedule.js'
 const icons = {
@@ -13,12 +15,12 @@ const icons = {
 export const icon = (name) =>
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + icons[name] + '"/></svg>'
 export const fmt = (ms) =>
-  new Date(ms).toLocaleString('es-MX', {
+  new Date(ms).toLocaleString(locale, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    hourCycle: 'h23',
+    hour12: code === 'en',
   })
 export function dateValue(ms) {
   const d = new Date(ms)
@@ -26,17 +28,17 @@ export function dateValue(ms) {
 }
 export function deadline() {
   const quick = [
-    [30, '30 min'],
-    [60, '1 hora'],
-    [180, '3 horas'],
+    [30, tr('date.minutes', { count: 30 })],
+    [60, tr('date.hour')],
+    [180, tr('date.threeHours')],
   ]
   const periods = [
-    [9, 'Mañana'],
-    [15, 'Tarde'],
-    [21, 'Noche'],
+    [9, tr('date.morning')],
+    [15, tr('date.afternoon')],
+    [21, tr('date.evening')],
   ]
   return (
-    '<div id="deadline" role="group" aria-labelledby="deadlineTitle"><span id="deadlineTitle">¿Para cuándo la tendrás lista?</span><div class="row">' +
+    `<div id="deadline" role="group" aria-labelledby="deadlineTitle"><span id="deadlineTitle">${tr('date.question')}</span><div class="row">` +
     quick
       .map(
         ([n, label]) =>
@@ -47,12 +49,12 @@ export function deadline() {
           '</button>',
       )
       .join('') +
-    '<button class="chip" data-do="tomorrow" aria-pressed="false" aria-controls="periods">Mañana</button>' +
+    `<button class="chip" data-do="tomorrow" aria-pressed="false" aria-controls="periods">${tr('date.tomorrow')}</button>` +
     '<button class="chip" data-do="customDue" aria-pressed="false" aria-expanded="false" aria-controls="customFields">' +
     icon('calendar') +
-    'Personalizado</button></div>' +
-    '<div id="customFields" hidden><label for="due">Fecha</label><input id="due" type="date"></div>' +
-    '<div id="periods" hidden role="group" aria-labelledby="periodLabel"><span id="periodLabel">¿En qué momento del día?</span><div class="slots">' +
+    `${tr('date.custom')}</button></div>` +
+    `<div id="customFields" hidden><label for="due">${tr('date.label')}</label><input id="due" type="date"></div>` +
+    `<div id="periods" hidden role="group" aria-labelledby="periodLabel"><span id="periodLabel">${tr('date.period')}</span><div class="slots">` +
     periods
       .map(
         ([hour, label]) =>
@@ -63,7 +65,7 @@ export function deadline() {
           '<small>' +
           (hour % 12) +
           ':00 ' +
-          (hour < 12 ? 'a. m.' : 'p. m.') +
+          (hour < 12 ? tr('date.am') : tr('date.pm')) +
           '</small></button>',
       )
       .join('') +
@@ -89,13 +91,13 @@ export function workspace({ esc, label, btn }) {
           '<button class="todo" data-do="review" data-id="' +
           esc(t.id) +
           '"><span class="ring"></span><span>' +
-          esc(t.title) +
+          esc(sampleText(t.title, t.sample, tr)) +
           '<small class="' +
           (t.due <= Date.now() ? 'late' : '') +
           '">' +
-          (t.due <= Date.now() ? 'Venció · ' : '') +
+          (t.due <= Date.now() ? `${tr('dashboard.late')} ` : '') +
           fmt(t.due) +
-          (t.project === t.title ? '' : ' · ' + esc(projectTitle(t.project))) +
+          (t.project === t.title ? '' : ' · ' + esc(projectTitle(sampleText(t.project, t.sample, tr)))) +
           '</small></span>' +
           icon('go') +
           '</button>',
@@ -103,53 +105,58 @@ export function workspace({ esc, label, btn }) {
       .join('')
     return (
       '<div class="line">' +
-      label(state.space.owner ? 'Mi espacio' : 'Mi demo') +
+      label(state.space.owner ? tr('dashboard.space') : tr('dashboard.demo')) +
       '<button class="minor" data-do="alerts">' +
       icon('bell') +
-      ' Avisos</button></div>' +
-      '<h1>Mis <em>tareas.</em></h1>' +
+      ` ${tr('dashboard.alerts')}</button></div>` +
+      `<h1>${tr('dashboard.my')} <em>${tr('dashboard.tasks')}</em></h1>` +
       '<div class="launch"><button class="primary" data-do="newTask">' +
       icon('add') +
-      'Nueva tarea</button><button class="outline" data-do="chat">' +
+      `${tr('dashboard.new')}</button><button class="outline" data-do="chat">` +
       icon('chat') +
-      'Hablar con Undilly</button></div>' +
+      `${tr('dashboard.chat')}</button></div>` +
       (a
-        ? '<button class="recent" data-do="focus"><span><small>Sesión en curso · Volver</small>' +
-          esc(a.target || projectTitle(a.task)) +
+        ? `<button class="recent" data-do="focus"><span><small>${tr('dashboard.resume')}</small>` +
+          esc(
+            sampleText(
+              a.target || projectTitle(a.task),
+              state.tasks.find((t) => t.id === a.taskId)?.sample,
+              tr,
+            ),
+          ) +
           '</span>' +
           icon('go') +
           '</button>'
         : '') +
       (open.length
-        ? '<div class="line sectionTitle"><b>Pendientes</b><span>' + open.length + '</span></div>' + rows
+        ? `<div class="line sectionTitle"><b>${tr('dashboard.pending')}</b><span>` +
+          open.length +
+          '</span></div>' +
+          rows
         : !a && !recent && !samples.length
           ? '<div class="emptyTodo"><b>' +
-            (done.length ? 'Estás al día' : '¿Por dónde empiezo?') +
+            (done.length ? tr('dashboard.caughtUp') : tr('dashboard.start')) +
             '</b><p>' +
-            (done.length
-              ? 'Aquí aparecerá tu próxima tarea.'
-              : 'Si ya tienes algo en mente, crea una tarea. Si te cuesta decidir, cuéntame qué quieres lograr.') +
+            (done.length ? tr('dashboard.next') : tr('dashboard.help')) +
             '</p>' +
             (!state.space.owner && !state.history.length && !done.length
-              ? btn('examples', 'Explorar una meta de ejemplo', 'chip') +
-                '<p>Esta demo se borra tras 7 días sin uso.</p>'
+              ? btn('examples', tr('sample.explore'), 'chip') + `<p>${tr('dashboard.expires')}</p>`
               : '') +
             '</div>'
           : '') +
       (recent
-        ? '<div class="sectionTitle">Última meta</div><button class="recent" data-do="resume' +
+        ? `<div class="sectionTitle">${tr('dashboard.latest')}</div><button class="recent" data-do="resume` +
           p.latest.index +
           '"><span><small>' +
-          p.advances.length +
-          (p.advances.length === 1 ? ' avance' : ' avances') +
-          ' · Retomar</small>' +
+          tr('history.steps', { count: p.advances.length }) +
+          ` ${tr('dashboard.continue')}</small>` +
           esc(projectTitle(p.task)) +
           '</span>' +
           icon('go') +
           '</button>'
         : '') +
       (done.length
-        ? '<details class="finished"><summary>Completadas · ' +
+        ? `<details class="finished"><summary>${tr('dashboard.completed')} ` +
           done.length +
           '</summary>' +
           done
@@ -158,7 +165,7 @@ export function workspace({ esc, label, btn }) {
                 '<div>' +
                 icon('check') +
                 '<span>' +
-                esc(t.title) +
+                esc(sampleText(t.title, t.sample, tr)) +
                 '<small>' +
                 fmt(t.completed) +
                 '</small></span></div>',
@@ -168,28 +175,30 @@ export function workspace({ esc, label, btn }) {
         : '') +
       (samples.length
         ? '<section class="sampleGoals"><b>' +
-          (samples.length === 1 ? 'Meta de ejemplo' : 'Metas de ejemplo') +
-          '</b><small>Avances simulados · Sin avisos</small>' +
+          (samples.length === 1 ? tr('history.sampleGoal') : tr('dashboard.samples')) +
+          `</b><small>${tr('dashboard.simulated')}</small>` +
           samples
             .map(
               ([id, name]) =>
                 '<button data-do="sampleGoal" data-sample="' +
                 esc(id) +
                 '"><span>' +
-                esc(name) +
+                esc(sampleText(name, id, tr)) +
                 '</span>' +
                 icon('go') +
                 '</button>',
             )
             .join('') +
-          (samples.some(([id]) => id === 'cv') ? '' : btn('examples', 'Explorar el ejemplo del CV', 'chip')) +
+          (samples.some(([id]) => id === 'cv')
+            ? ''
+            : btn('examples', tr('dashboard.exploreExample'), 'chip')) +
           '</section>'
         : '') +
-      '<button class="secondary purpose" data-do="personal">Mis motivadores</button>'
+      `<button class="secondary purpose" data-do="personal">${tr('profile.motivations')}</button>`
     )
   }
   function taskMotive() {
-    return '<details class="taskMotive"><summary>Motivo de esta tarea <small>· Opcional</small></summary><label for="taskMotive">¿Por qué te importa?</label><textarea id="taskMotive" rows="2" maxlength="240" placeholder="Ej. Quiero caminar con mi hermana los domingos"></textarea><small>Si lo dejas vacío, usaré los motivadores de tu perfil.</small></details>'
+    return `<details class="taskMotive"><summary>${tr('motivation.task')} <small>${tr('focus.optional')}</small></summary><label for="taskMotive">${tr('motivation.why')}</label><textarea id="taskMotive" rows="2" maxlength="240" placeholder="${tr('motivation.placeholder')}"></textarea><small>${tr('motivation.fallback')}</small></details>`
   }
   function tip(id, question, copy) {
     return (
@@ -210,23 +219,21 @@ export function workspace({ esc, label, btn }) {
     for (const p of projects) names.set(p.key, p.task)
     for (const t of tasks) names.set(projectKey(t.project), t.project)
     return (
-      label(model.move ? 'Cambiar fecha' : 'Nueva tarea') +
+      label(model.move ? tr('form.reschedule') : tr('dashboard.new')) +
       '<h1>' +
-      (model.move ? 'Otra <em>fecha.</em>' : 'Mi siguiente <em>paso.</em>') +
+      (model.move
+        ? `${tr('form.newDate')} <em>${tr('form.dateEnd')}</em>`
+        : `${tr('form.next')} <em>${tr('form.stepEnd')}</em>`) +
       '</h1>' +
       (model.move
-        ? quoteTitle(model.title)
-        : '<div class="fieldCaption"><label for="task">¿Qué vas a hacer?</label>' +
-          tip(
-            'taskTip',
-            'Cómo definir una tarea medible',
-            'Elige una acción que puedas terminar en el tiempo disponible. ¿Cómo sabrás que la hiciste? Por ejemplo, «Tomar 3 fotos del primer producto».',
-          ) +
-          '<textarea rows="2" maxlength="160" id="task" aria-describedby="taskTip" placeholder="Ej. Tomar 3 fotos de un producto">' +
+        ? quoteTitle(sampleText(model.title, model.sample, tr))
+        : `<div class="fieldCaption"><label for="task">${tr('form.action')}</label>` +
+          tip('taskTip', tr('form.measurableTask'), tr('form.taskHint')) +
+          `<textarea rows="2" maxlength="160" id="task" aria-describedby="taskTip" placeholder="${tr('form.taskExample')}">` +
           esc(model.title) +
           '</textarea>' +
           (names.size
-            ? '<label for="group">Meta</label><select id="group"><option value="">Nueva meta</option>' +
+            ? `<label for="group">${tr('form.goal')}</label><select id="group"><option value="">${tr('form.newGoal')}</option>` +
               [...names.values()]
                 .map(
                   (n) =>
@@ -235,8 +242,8 @@ export function workspace({ esc, label, btn }) {
                     '" ' +
                     (projectKey(n) === projectKey(model.project) ? 'selected' : '') +
                     '>' +
-                    (tasks.some((t) => t.sample && t.project === n) ? 'Ejemplo · ' : '') +
-                    esc(projectTitle(n)) +
+                    (tasks.some((t) => t.sample && t.project === n) ? `${tr('history.samplePrefix')} ` : '') +
+                    esc(projectTitle(sampleText(n, tasks.find((t) => t.project === n)?.sample, tr))) +
                     '</option>',
                 )
                 .join('') +
@@ -244,143 +251,140 @@ export function workspace({ esc, label, btn }) {
             : '') +
           '<div id="goalField" ' +
           (model.project ? 'hidden' : '') +
-          '><div class="fieldCaption"><label for="goalName">Nombre de la meta <small>· Opcional</small></label>' +
-          tip(
-            'goalTip',
-            'Cómo definir una meta medible y alcanzable',
-            'Define cuánto quieres lograr y para cuándo. Elige algo alcanzable con tu tiempo y recursos. Por ejemplo, «Caminar 20 minutos 3 veces por semana durante un mes».',
-          ) +
-          '<input id="goalName" aria-describedby="goalTip" maxlength="160" placeholder="Ej. Publicar 10 productos para el 31 de julio"><small>Si lo dejas vacío, la tarea será tu meta.</small></div>') +
+          `><div class="fieldCaption"><label for="goalName">${tr('form.goalName')} <small>${tr('focus.optional')}</small></label>` +
+          tip('goalTip', tr('form.measurableGoal'), tr('form.goalHint')) +
+          `<input id="goalName" aria-describedby="goalTip" maxlength="160" placeholder="${tr('form.goalExample')}"><small>${tr('form.fallback')}</small></div>`) +
       (model.move ? '' : taskMotive()) +
       deadline() +
-      btn('saveTask', model.move ? 'Guardar fecha' : 'Guardar tarea') +
-      btn('leaveForm', 'Volver', 'secondary')
+      btn('saveTask', model.move ? tr('form.saveDate') : tr('form.saveTask')) +
+      btn('leaveForm', tr('common.back'), 'secondary')
     )
   }
   const quoteTitle = (s) => '<div class="card">' + esc(s) + '</div>'
   function review(t, active, goal) {
     const now = Date.now()
     return (
-      label(t.sample ? 'Tarea de ejemplo' : reminder(t) ? 'Seguimiento' : 'Mi tarea') +
+      label(t.sample ? tr('task.sample') : reminder(t) ? tr('task.followUp') : tr('task.title')) +
       '<h1 class="projectTitle">' +
-      esc(t.title) +
+      esc(sampleText(t.title, t.sample, tr)) +
       '</h1>' +
-      (t.title !== t.project ? '<p class="subproject">' + esc(projectTitle(t.project)) + '</p>' : '') +
+      (t.title !== t.project
+        ? '<p class="subproject">' + esc(projectTitle(sampleText(t.project, t.sample, tr))) + '</p>'
+        : '') +
       '<div class="timing">' +
       icon('clock') +
-      (t.due <= now ? 'Venció el ' : 'Para el ') +
+      (t.due <= now ? `${tr('task.overdue')} ` : `${tr('task.due')} `) +
       fmt(t.due) +
       '</div>' +
-      (t.snooze > now ? '<p class="snoozed">Próximo aviso · ' + fmt(t.snooze) + '</p>' : '') +
+      (t.snooze > now ? `<p class="snoozed">${tr('task.reminder')} ` + fmt(t.snooze) + '</p>' : '') +
       '<button class="taskReason" data-do="editMotive"><span><b>' +
-      (t.motive ? 'Motivo de esta tarea' : goal ? 'Mis motivadores' : 'Agregar un motivo') +
+      (t.motive ? tr('motivation.task') : goal ? tr('profile.motivations') : tr('task.addReason')) +
       '</b>' +
       esc(t.motive || goal || '') +
       '</span>' +
       icon('go') +
       '</button>' +
-      btn('complete', 'Marcar como completada') +
+      btn('complete', tr('task.complete')) +
       '<div class="launch">' +
       (active
-        ? btn('focus', active.taskId === t.id ? 'Volver a mi sesión' : 'Ver otra sesión en curso', 'outline')
-        : btn('work', 'Empezar', 'outline')) +
-      btn('talkTask', 'Hablar con Undilly', 'outline') +
+        ? btn('focus', active.taskId === t.id ? tr('history.returnSession') : tr('task.other'), 'outline')
+        : btn('work', tr('task.start'), 'outline')) +
+      btn('talkTask', tr('dashboard.chat'), 'outline') +
       '</div>' +
       '<div class="row taskTools">' +
-      (t.sample ? '' : btn('later', 'Recordar en 30 min', 'chip')) +
-      btn('move', 'Cambiar fecha', 'chip') +
+      (t.sample ? '' : btn('later', tr('task.snooze'), 'chip')) +
+      btn('move', tr('form.reschedule'), 'chip') +
       '</div>' +
-      btn('home', 'Ver mis tareas', 'secondary')
+      btn('home', tr('finish.tasks'), 'secondary')
     )
   }
   function chatBox(chat, voice, listen, active) {
     const lines = chat.turns
     const crisis = chat.guard?.guard === 'crisis'
     const voiceReady = voice && listen
-    const back = { home: 'Mis tareas', history: 'Mis metas', review: 'Mi tarea', focus: 'Mi paso' }[
-      chat.origin
-    ]
+    const back = {
+      home: tr('task.list'),
+      history: tr('history.goals'),
+      review: tr('task.title'),
+      focus: tr('task.step'),
+    }[chat.origin]
     const opening = chat.adjustId
-      ? '¿Qué te gustaría cambiar de este paso?'
+      ? tr('chat.change')
       : chat.title
-        ? '¿Qué te está frenando en esta tarea?'
+        ? tr('chat.obstacle')
         : chat.project
-          ? '¿En qué te gustaría avanzar con esta meta?'
-          : '¿Qué te gustaría lograr y qué se te está haciendo difícil?'
+          ? tr('chat.goal')
+          : tr('chat.greeting')
     const context = chat.title || (chat.project ? projectTitle(chat.project) : '')
     const top =
       '<div class="line chatTop">' +
       btn('exitChat', '← ' + back, 'minor') +
-      (lines.length || chat.guard ? btn('restartChat', 'Nueva charla', 'minor') : '') +
+      (lines.length || chat.guard ? btn('restartChat', tr('chat.restart'), 'minor') : '') +
       '</div>'
     if (crisis)
       return (
         top +
-        '<h1>Estoy contigo<em>.</em></h1><p class="support" role="alert">' +
+        `<h1>${tr('chat.support')}<em>.</em></h1><p class="support" role="alert">` +
         esc(chat.guard.reply) +
         '</p>'
       )
     return (
       top +
       '<h1>' +
-      (chat.adjustId ? 'Ajustemos el paso' : active ? 'Hablemos' : 'Chatea') +
+      (chat.adjustId ? tr('chat.adjust') : active ? tr('chat.talk') : tr('chat.title')) +
       '<em>.</em></h1>' +
-      '<div class="modeSwitch" role="group" aria-label="Cómo conversar">' +
+      `<div class="modeSwitch" role="group" aria-label="${tr('chat.mode')}">` +
       '<button data-do="writeChat" aria-pressed="' +
       !active +
       '">' +
       icon('chat') +
-      'Escribe</button>' +
+      `${tr('chat.type')}</button>` +
       '<button data-do="startVoice" aria-pressed="' +
       active +
       '" aria-describedby="voiceNote"' +
       (voiceReady ? '' : ' disabled') +
       '>' +
       icon('mic') +
-      'Conversa con Undilly</button></div>' +
+      `${tr('chat.voice')}</button></div>` +
       '<small id="voiceNote">' +
-      (!voiceReady
-        ? 'La voz no está disponible ahora. Puedes escribir.'
-        : active
-          ? 'Puedes volver a escribir sin perder el hilo.'
-          : 'En voz, Undilly recibe tu mensaje al hacer una pausa.') +
+      (!voiceReady ? tr('chat.unavailable') : active ? tr('chat.switch') : tr('chat.hint')) +
       '</small>' +
-      (context ? '<p class="subproject">' + esc(context) + '</p>' : '') +
+      (context ? '<p class="subproject">' + esc(sampleText(context, chat.sample, tr)) + '</p>' : '') +
       (chat.adjustId
-        ? '<div class="currentStep"><small>Paso actual</small>' + esc(chat.original) + '</div>'
+        ? `<div class="currentStep"><small>${tr('chat.current')}</small>` + esc(chat.original) + '</div>'
         : '') +
       '<div id="thread" role="log">' +
       (lines.length || chat.guard ? '' : '<p>' + opening + '</p>') +
       lines.map((t) => '<p class="' + t.role + '">' + esc(t.content) + '</p>').join('') +
       '</div>' +
       (chat.guard ? '<p role="alert">' + esc(chat.guard.reply) + '</p>' : '') +
-      (chat.local && !chat.guard ? '<small>Guía básica disponible. Puedes seguir escribiendo.</small>' : '') +
+      (chat.local && !chat.guard ? `<small>${tr('chat.offline')}</small>` : '') +
       (chat.adjustId && chat.step
         ? '<div class="stepOffer">' +
           (lines.at(-1)?.content.trim() === chat.step.trim()
             ? ''
-            : '<small>Paso propuesto</small><b>' + esc(chat.step) + '</b>') +
-          btn('applyStep', 'Usar este paso') +
+            : `<small>${tr('chat.proposal')}</small><b>` + esc(chat.step) + '</b>') +
+          btn('applyStep', tr('chat.apply')) +
           '</div>'
         : '') +
       (active
         ? '<section id="callBar"><div class="liveLabel"><span class="voiceWave" aria-hidden="true">' +
           '<i></i>'.repeat(7) +
-          '</span><b id="callStatus" role="status">Preparando…</b></div><div class="callButtons"><button class="outline" id="callAction" data-do="callControl" hidden>Pausar</button>' +
-          btn('hangup', 'Terminar voz', 'hangup') +
+          `</span><b id="callStatus" role="status">${tr('loading.prepare')}</b></div><div class="callButtons"><button class="outline" id="callAction" data-do="callControl" hidden>${tr('call.pause')}</button>` +
+          btn('hangup', tr('chat.hangup'), 'hangup') +
           '</div></section>'
-        : '<div class="writeBox"><textarea aria-label="Escribe tu mensaje" id="thought" maxlength="320" rows="2" placeholder="Escribe tu mensaje…">' +
+        : `<div class="writeBox"><textarea aria-label="${tr('chat.input')}" id="thought" maxlength="320" rows="2" placeholder="${tr('chat.placeholder')}">` +
           esc(chat.text) +
-          '</textarea><button class="sendText" data-do="send" aria-label="Enviar" title="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div>') +
+          `</textarea><button class="sendText" data-do="send" aria-label="${tr('chat.send')}" title="${tr('chat.send')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div>`) +
       (chat.adjustId || chat.guard
         ? ''
         : chat.step
-          ? '<div class="proposal"><small>Tu siguiente paso</small><b>' +
+          ? `<div class="proposal"><small>${tr('focus.next')}</small><b>` +
             esc(chat.step) +
             '</b>' +
-            btn('convert', 'Editar y crear tarea', 'minor') +
+            btn('convert', tr('chat.convert'), 'minor') +
             '</div>'
-          : btn('convert', chat.taskId ? 'Crear otra tarea' : 'Ya sé qué tarea crear', 'secondary'))
+          : btn('convert', chat.taskId ? tr('chat.another') : tr('chat.ready'), 'secondary'))
     )
   }
   return { dashboard, form, review, chatBox, taskMotive }

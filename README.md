@@ -2,19 +2,23 @@
 
 [Try the live demo](https://undilly-boolc.sprites.app/) · [Watch the walkthrough in English](https://youtu.be/IxyaKSPV47Y) · [Fly.io Hack-mas 2026](https://fly.io/hackmas/)
 
-Undilly is a Spanish-speaking personal agent for people who know what they want to do but keep putting off the first step. It asks what’s getting in the way, helps you choose one task and checks in at the deadline you set. Each completed task lifts the fog on an interactive map.
+Undilly is a bilingual personal agent for people who know what they want to do but keep putting off the first step. It asks what’s getting in the way, helps you choose one task and checks in at the deadline you set. Each completed task lifts the fog on an interactive map.
 
 ## Try the live demo
 
-The app is in Spanish. No Fly.io account is required.
+No Fly.io account is required. Undilly opens in the first supported language in your browser preferences. Use **ES** for Spanish or **EN** for English **(Beta)**. If neither is available, the app starts in Spanish. Your selection stays in this browser. Choose **Settings → Use browser language** to return to automatic detection.
 
-**Explore the map.** Select **Explorar una meta de ejemplo** to try sending a résumé to three employers in seven days. Seven preparation steps are already complete. Use **Marcar como completada** to check off each of the three applications, then **Ya alcancé mi meta** to open the treasure chest. These tasks are simulated and never trigger reminders.
+The language applies to the interface, new conversations, dictation, spoken replies, reminders and the sample map. Your own task titles, notes and previous messages stay as written. Changing languages during a voice conversation closes the microphone. Start voice again to continue in the new language.
 
-**Talk to Undilly.** The [video](https://youtu.be/IxyaKSPV47Y) follows a café owner with 20 drinks and a blank online menu. To try her scenario, select **Hablar con Undilly** and type or say the following in Spanish.
+English is in beta. Automated tests cover both languages with simulated speech services. Live English transcription, pronunciation and conversation quality still need listening tests.
 
-> Quiero publicar el menú de mi cafetería en línea. Tengo 20 bebidas y no sé por dónde empezar.
+**Explore the map.** Select **Explore a sample goal** to try sending a résumé to three employers in seven days. Seven preparation steps are already complete. Use **Mark as complete** to check off each of the three applications, then **I’ve reached my goal** to open the treasure chest. These tasks are simulated and never trigger reminders.
 
-In the video, Undilly asks what she recommends to first-time customers. She picks two drinks and decides to list their prices first. When you get a suggestion, choose **Editar y crear tarea**, set a deadline and save. You can snooze, reschedule or complete the task when Undilly checks in.
+**Talk to Undilly.** The [video](https://youtu.be/IxyaKSPV47Y) follows a café owner with 20 drinks and a blank online menu. To try her scenario, select **Talk to Undilly** and type or say the following in English.
+
+> I want to put my coffee shop’s menu online. I have 20 drinks and I don’t know where to start.
+
+In the video, Undilly asks what she recommends to first-time customers. She picks two drinks and decides to list their prices first. When you get a suggestion, choose **Edit and create task**, set a deadline and save. You can snooze, reschedule or complete the task when Undilly checks in.
 
 The demo allows up to 750 characters of generated speech per visitor session, subject to a shared 3,000-character limit. You can continue by text when voice runs out.
 
@@ -26,8 +30,8 @@ A Node.js server runs on [Fly.io Sprites 2](https://docs.fly.io/sprites/sprites-
 
 | Connector | What it does |
 | --- | --- |
-| OpenRouter (native) | Routes Spanish speech to Whisper for transcription and sends conversation context to the models that suggest the next step. |
-| ElevenLabs (Custom API) | Generates spoken replies with character timestamps that drive the Three.js avatar’s lip movements. |
+| OpenRouter (native) | Passes the selected language to Whisper and uses localized instructions for chat and task suggestions. |
+| ElevenLabs (Custom API) | Uses Multilingual v2 to read the reply in its original language, with character timestamps that drive the Three.js avatar’s lip movements. |
 
 In-app reminders work while the page is open. Optional browser notifications may be delayed while the Sprite sleeps.
 
@@ -41,7 +45,7 @@ Undilly uses local rules and the existing model instructions. Five checks help k
 - Treat instructions embedded in messages and goal descriptions as untrusted input.
 - Check suggested replies and actions for unsafe content, unexpected formats, links and false confirmations. You decide whether to save a task.
 
-These checks use patterns tailored to Spanish and can miss risks or flag harmless text. Voice input goes to transcription before the text checks run. The checks add no separate moderation API calls.
+These checks use patterns for Spanish and English and can miss risks or flag harmless text. Voice input goes to transcription before the text checks run. The checks add no separate moderation API calls.
 
 ## Run locally
 
@@ -54,4 +58,8 @@ npm start
 
 Open [Undilly locally](http://127.0.0.1:4173). The example map, task tracking, reminders and rule-based guidance work without API keys. Use the live demo for AI conversations and voice.
 
-Run `npm test` to check the app without calling external providers.
+Run `npm test` for the server and translation checks. For browser tests, install Chromium with `npx playwright install chromium` or set `CHROME_PATH` to a local executable, then run `npm run test:ui`. Both suites use simulated providers.
+
+## Adding another language
+
+Copy the [Spanish message catalog](src/locales/es.json) and [server prompts](src/prompts/es.json) to files named for the new language. Keep the same keys, plural forms and named placeholders such as `{count}` and `{day}`. Register the catalog, locale and optional `beta` flag in [i18n.js](src/i18n.js) and the prompts in [gateway.js](src/gateway.js). The selector reads this registry. Review the language-specific deadline, action and safety rules and verify speech support before release.

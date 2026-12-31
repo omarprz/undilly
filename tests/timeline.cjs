@@ -36,6 +36,7 @@ const fs = require('node:fs'),
       args: ['--enable-unsafe-swiftshader'],
     })
     const p = await browser.newPage({
+      locale: 'es-MX',
       viewport: { width: 1280, height: 860 },
       timezoneId: 'America/New_York',
     })

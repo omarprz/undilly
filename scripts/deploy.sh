@@ -19,7 +19,7 @@ jq -e --arg name "$sprite" '.name == $name and .backend == "sprites_2"' <<<"$met
 auth=$(fly sprites url "${target[@]}")
 grep -Eq '^Auth: +sprite[[:space:]]*$' <<<"$auth" || { echo "Se requiere URL privada"; exit 1; }
 dest=/home/sprite/undilly
-COPYFILE_DISABLE=1 tar --no-xattrs -czf - package.json package-lock.json public/*.js public/*.html public/*.css public/*.svg src/*.js scripts/check.js |
+COPYFILE_DISABLE=1 tar --no-xattrs -czf - package.json package-lock.json public/*.js public/*.html public/*.css public/*.svg src/*.js src/locales/*.json src/prompts/*.json scripts/check.js |
   fly sprites exec "${target[@]}" --stdin --no-port-forward -- sh -ec "mkdir -p $dest; cd $dest; tar -xzf -; npm ci --ignore-scripts --no-audit --no-fund --omit=dev"
 fly sprites services register "${target[@]}" http --cwd "$dest" --port 8080 --env SPRITE_VERSION=2 --env PORT=8080 --env "UNDILLY_VOICE=$voice" --env "UNDILLY_AVATAR=$avatar" -- node "$dest/src/server.js"
 # Re-registering an unchanged service may keep the previous Node process alive.
