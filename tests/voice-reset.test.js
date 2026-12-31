@@ -33,7 +33,7 @@ if(args[1]==='services'){
  if(args[2]==='stop'&&process.env.CHANGE)fs.writeFileSync(file,'{"used":1740}')
 }else if(args.includes('curl')){
  const {used}=JSON.parse(fs.readFileSync(file))
- console.log(JSON.stringify({used,limit:3000,remaining:3000-used}))
+ console.log(JSON.stringify({used,limit:6000,remaining:6000-used}))
 }else{
  const idx=args.indexOf('-e')
  if(idx===-1)process.exit(2)

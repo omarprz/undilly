@@ -43,7 +43,7 @@ const fs = require('node:fs'),
     }
     await p.locator('summary').click()
     assert.equal(await p.locator('#limit,[data-do=limit],[data-do=preview]').count(), 0)
-    assert.match(await p.innerText('.demoUsage'), /3,000 caracteres/)
+    assert.match(await p.innerText('.demoUsage'), /6,000 caracteres/)
     assert.doesNotMatch(await p.innerText('#modal'), /Muestra guardada de Janet|Guardar límite/)
     await p.keyboard.press('Escape')
     assert.equal(requests, 0)
@@ -129,7 +129,7 @@ const fs = require('node:fs'),
     assert.equal(await p.locator('#modal a').count(), 0)
     assert.equal(requests, 0)
     let remaining = 17
-    const demoBudget = () => ({ used: 3000 - remaining, limit: 3000, remaining })
+    const demoBudget = () => ({ used: 6000 - remaining, limit: 6000, remaining })
     await p.route('**/api/state', async (route) => {
       const response = await route.fetch()
       const state = await response.json()
@@ -150,14 +150,14 @@ const fs = require('node:fs'),
     remaining = 0
     await click('speak')
     await p.waitForFunction(() => document.getElementById('notice').textContent.includes('Alcanzaste'))
-    assert.match(await p.innerText('#notice'), /DEMO de 3,000 caracteres.*por escrito/)
+    assert.match(await p.innerText('#notice'), /DEMO de 6,000 caracteres.*por escrito/)
     await p.locator('#voiceStatus').click()
     assert.match(await p.innerText('.demoUsage'), /Se agotó/)
     assert.equal(await p.locator('#autoVoice,[data-do=sample]').count(), 0)
     await p.keyboard.press('Escape')
     await click('chat')
     await click('startVoice')
-    assert.match(await p.innerText('#notice'), /DEMO de 3,000 caracteres/)
+    assert.match(await p.innerText('#notice'), /DEMO de 6,000 caracteres/)
     assert(await p.isVisible('#thought'))
     assert.deepEqual(errors, [])
     console.log('OK · interfaz móvil y escritorio, avatar, historial y borrado')

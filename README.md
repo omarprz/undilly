@@ -22,7 +22,7 @@ In the video, Undilly asks what she recommends to first-time customers. She pick
 
 In voice conversations, Undilly checks the entire response before shortening it to fit 110 characters. It can omit a follow-up question or use the suggested action on its own. This requires no extra model or speech requests.
 
-The demo allows up to 750 characters of generated speech per visitor session, subject to a shared 3,000-character limit. You can continue by text when voice runs out.
+The demo allows up to 750 characters of generated speech per visitor session, subject to a shared 6,000-character limit. You can continue by text when voice runs out.
 
 ## How Undilly uses Fly.io
 

@@ -223,9 +223,9 @@ test('Las repeticiones no duplican el consumo y el límite se conserva', async (
       return { audio: 'AQ==' }
     },
   }
-  writeFileSync(join(dir, 'voice-usage.json'), JSON.stringify({ used: 2996, limit: 30000 }))
+  writeFileSync(join(dir, 'voice-usage.json'), JSON.stringify({ used: 5996, limit: 30000 }))
   const b = voiceBudget(dir, api)
-  assert.deepEqual(b.snapshot(), { used: 2996, limit: 3000, remaining: 4 })
+  assert.deepEqual(b.snapshot(), { used: 5996, limit: 6000, remaining: 4 })
   const replies = await Promise.all([b.speak('Hola'), b.speak('Hola')])
   assert.equal(count, 1)
   assert.equal(replies[1].cached, true)
@@ -490,7 +490,7 @@ test('Demo compartida de solo lectura conserva uso previo y rechaza solicitudes 
     speak: async () => assert.fail('No debe generar voz'),
   })
   const { revision, budget } = await get()
-  assert.deepEqual(budget, { limit: 3000, used: 1483, remaining: 750, visitor: { limit: 750, used: 0 } })
+  assert.deepEqual(budget, { limit: 6000, used: 1483, remaining: 750, visitor: { limit: 750, used: 0 } })
   assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { used: 1483 })
   for (const limit of [0, 30000]) assert.equal((await send('budget', { revision, limit })).status, 405)
   assert.deepEqual(await (await send('budget')).json(), budget)
@@ -500,7 +500,7 @@ test('Demo compartida de solo lectura conserva uso previo y rechaza solicitudes 
 })
 test('El tope se aplica a la suma de mensajes en todo el espacio y permite seguir por escrito', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'undilly-voice-'))
-  writeFileSync(join(dir, 'voice-usage.json'), JSON.stringify({ used: 2996 }))
+  writeFileSync(join(dir, 'voice-usage.json'), JSON.stringify({ used: 5996 }))
   let calls = 0
   const { get, send } = await open(t, dir, {
     info: async () => ({ connected: ['elevenlabs'] }),

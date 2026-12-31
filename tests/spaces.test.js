@@ -186,7 +186,7 @@ test("Al expirar se limpia solo la demo inactiva. La salida revoca la cookie", a
 });
 test("La caché se separa por visitante. El borrado mantiene el límite, las reservas simultáneas respetan el tope global", async (t) => {
   const dir = directory();
-  writeFileSync(join(dir, "voice-usage.json"), JSON.stringify({ used: 2240 }));
+  writeFileSync(join(dir, "voice-usage.json"), JSON.stringify({ used: 5240 }));
   const { client, calls } = await setup(t, dir);
   const a = client(),
     b = client();
@@ -201,7 +201,7 @@ test("La caché se separa por visitante. El borrado mantiene el límite, las res
   assert.equal((await b.get()).budget.remaining, 6);
   const results = await Promise.all([speak(b, "123456"), speak(b, "789012")]);
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 402]);
-  assert.equal((await b.get()).budget.used, 3000);
+  assert.equal((await b.get()).budget.used, 6000);
   assert.equal(calls.length, 5);
 });
 test("Topes persistentes por visitante y globales de texto y audio. Recuperación al siguiente día UTC", () => {

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 
 // Server policy for this demo. The usage file only tracks consumption.
-const limit = 3000
+const limit = 6000
 const personal = 750
 
 // One writer per private Sprite. Reserve before synthesis so concurrent requests
