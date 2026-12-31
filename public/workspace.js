@@ -131,7 +131,7 @@ export function workspace({ esc, label, btn }) {
               : 'Si ya tienes algo en mente, crea una tarea. Si te cuesta decidir, cuéntame qué quieres lograr.') +
             '</p>' +
             (!state.space.owner && !state.history.length && !done.length
-              ? btn('examples', 'Probar con metas de ejemplo', 'chip') +
+              ? btn('examples', 'Explorar una meta de ejemplo', 'chip') +
                 '<p>Esta demo se borra tras 7 días sin uso.</p>'
               : '') +
             '</div>'
@@ -167,7 +167,9 @@ export function workspace({ esc, label, btn }) {
           '</details>'
         : '') +
       (samples.length
-        ? '<section class="sampleGoals"><b>Metas de ejemplo</b><small>Avances simulados · Sin avisos</small>' +
+        ? '<section class="sampleGoals"><b>' +
+          (samples.length === 1 ? 'Meta de ejemplo' : 'Metas de ejemplo') +
+          '</b><small>Avances simulados · Sin avisos</small>' +
           samples
             .map(
               ([id, name]) =>
@@ -180,6 +182,7 @@ export function workspace({ esc, label, btn }) {
                 '</button>',
             )
             .join('') +
+          (samples.some(([id]) => id === 'cv') ? '' : btn('examples', 'Explorar el ejemplo del CV', 'chip')) +
           '</section>'
         : '') +
       '<button class="secondary purpose" data-do="personal">Mis motivadores</button>'

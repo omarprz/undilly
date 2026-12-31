@@ -6,6 +6,20 @@ const fs = require('node:fs'),
 ;(async () => {
   const { createApp } = await import('../src/server.js')
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'undilly-map-'))
+  // Cover all five terrains independently of the public example's length.
+  const { issueCode, empty } = await import('../src/spaces.js')
+  const state = empty()
+  const task = 'Completar un reto de lectura de 30 días'
+  const now = Date.now()
+  state.history = Array.from({ length: 30 }, (_, i) => ({
+    id: String(i),
+    task,
+    step: 'Capítulo ' + (30 - i),
+    done: true,
+    ended: now - i * 86400000,
+  }))
+  state.reached.push({ task, at: now })
+  fs.writeFileSync(path.join(directory, 'sessions.json'), JSON.stringify(state))
   const s = createApp({ directory })
   await new Promise((r) => s.listen(0, '127.0.0.1', r))
   let browser
@@ -37,8 +51,17 @@ const fs = require('node:fs'),
       await p.screenshot({ path: 'artifacts/map-' + name + '.png', fullPage: false })
     }
     await p.goto('http://127.0.0.1:' + s.address().port)
+    await p.click('#voiceStatus')
+    await click('showLink')
+    await p.fill('#pairCode', issueCode(directory))
+    await click('link')
+    await p.waitForSelector('#panel:has-text("Mi espacio")')
+    await click('history')
     await click('examples')
-    await p.click('[data-sample=cafe]')
+    await p.waitForSelector('#overview[open] .here')
+    await p.selectOption('#fullGoals', {
+      label: await p.locator('#fullGoals option').filter({ hasText: 'lectura' }).innerText(),
+    })
     await p.waitForSelector('#overview .achieved')
     assert.equal(await p.locator('.todo').count(), 0)
     assert.equal(await p.locator('#overview .passed').count(), 6)
@@ -56,7 +79,7 @@ const fs = require('node:fs'),
     assert.equal(await p.locator('#landscape option').count(), 5)
     assert.equal(await p.locator('#overview mask').count(), 0)
     await map('mapAdd')
-    await p.fill('#task', 'Compartir el enlace')
+    await p.fill('#task', 'Escribir una reseña del libro')
     await p.click('[data-min="60"]')
     await click('saveTask')
     await p.waitForSelector('#overview[open] .here')
@@ -66,7 +89,7 @@ const fs = require('node:fs'),
     await p.selectOption('#landscape', '6')
     assert.equal(await p.getAttribute('#overview .isle', 'data-terrain'), 'bosque')
     await p.selectOption('#fullGoals', {
-      label: await p.locator('#fullGoals option').filter({ hasText: 'episodio' }).innerText(),
+      label: await p.locator('#fullGoals option').filter({ hasText: 'CV a 3 vacantes' }).innerText(),
     })
     await shot('desktop')
     assert.equal(await p.locator('#overview .passed').count(), 1)
@@ -74,10 +97,10 @@ const fs = require('node:fs'),
     await shot('mobile')
     await p.click('#overview .passed')
     await map('note')
-    await p.fill('#noteText', 'Revisé el audio.')
+    await p.fill('#noteText', 'Revisé el CV.')
     await click('saveNote')
     await p.waitForSelector('#noteText', { state: 'hidden' })
-    assert.match(await p.innerText('.mapInfo'), /el audio/)
+    assert.match(await p.innerText('.mapInfo'), /el CV/)
     await map('mapNow')
     for (const left of [2, 1, 0]) {
       await map('mapComplete')
@@ -92,15 +115,17 @@ const fs = require('node:fs'),
     await shot('won')
     await map('reopenGoal')
     await map('mapAdd')
-    await p.fill('#task', 'Compartir el enlace')
+    await p.fill('#task', 'Pedir retroalimentación')
     await p.click('[data-min="60"]')
     await click('saveTask')
     await p.waitForSelector('#overview[open]')
-    assert.match(await p.innerText('.mapInfo'), /Compartir el enlace/)
+    assert.match(await p.innerText('.mapInfo'), /Pedir retroalimentación/)
     await map('exitOverview')
     await p.reload()
     await p.waitForSelector('.sampleGoals')
-    assert.equal(await p.locator('.todo').count(), 0)
+    // Only the personal reading task should trigger a reminder.
+    assert.equal(await p.locator('.todo').count(), 1)
+    assert.match(await p.innerText('.todo'), /Escribir una reseña del libro/)
     await click('newTask')
     await p.focus('#task')
     await p.waitForSelector('#taskTip')

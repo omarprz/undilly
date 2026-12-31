@@ -1,41 +1,45 @@
 # <img src="public/logo.svg" width="36" alt=""> Undilly
 
-**Undilly is a Spanish-speaking personal agent that helps you take the first step on a goal you keep putting off.** Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas/).
+[Try the live demo](https://undilly-boolc.sprites.app/) · [Watch the walkthrough in English](https://youtu.be/IxyaKSPV47Y) · [Fly.io Hack-mas 2026](https://fly.io/hackmas/)
 
-## From 20 drinks to one task
+Undilly is a Spanish-speaking personal agent for people who know what they want to do but keep putting off the first step. It asks what’s getting in the way, helps you choose one task and checks in at the deadline you set. Each completed task lifts the fog on an interactive map.
 
-In the scripted demo, a café owner wants to put 20 drinks online. She has no idea where to start. Undilly asks one question.
+## Try the live demo
 
-> What do you recommend to first-time customers?
+The app is in Spanish. No Fly.io account is required.
 
-She picks café de olla and an iced vanilla latte. Undilly suggests listing both drinks and their prices under **House Favorites**.
+**Explore the map.** Select **Explorar una meta de ejemplo** to try sending a résumé to three employers in seven days. Seven preparation steps are already complete. Use **Marcar como completada** to check off each of the three applications, then **Ya alcancé mi meta** to open the treasure chest. These tasks are simulated and never trigger reminders.
 
-She can edit the task before setting a deadline. When Undilly checks in, she can snooze the reminder, reschedule or mark the task complete. Checking it off lifts the fog on her map and reveals her next step, photographing both drinks.
+**Talk to Undilly.** The [video](https://youtu.be/IxyaKSPV47Y) follows a café owner with 20 drinks and a blank online menu. To try her scenario, select **Hablar con Undilly** and type or say the following in Spanish.
+
+> Quiero publicar el menú de mi cafetería en línea. Tengo 20 bebidas y no sé por dónde empezar.
+
+In the video, Undilly asks what she recommends to first-time customers. She picks two drinks and decides to list their prices first. When you get a suggestion, choose **Editar y crear tarea**, set a deadline and save. You can snooze, reschedule or complete the task when Undilly checks in.
+
+The demo allows up to 750 characters of generated speech per visitor session, subject to a shared 3,000-character limit. You can continue by text when voice runs out.
 
 ## How Undilly uses Fly.io
 
-Undilly runs on a private Sprite using [Sprites 2](https://docs.fly.io/sprites/sprites-2/overview). Its Node.js server saves tasks, motivations and progress on persistent disk in separate workspaces for each browser session. [Fly.io connectors](https://docs.fly.io/sprites/sprites-2/connectors) handle authentication so provider keys stay off the Sprite and out of the browser.
+A Node.js server runs on [Fly.io Sprites 2](https://docs.fly.io/sprites/sprites-2/overview). The demo URL is public. Each browser session has a separate workspace on persistent disk for goals, tasks, motivations and progress. Guest workspaces expire after seven days of inactivity.
 
-| Connector | Role |
+[Fly.io connectors](https://docs.fly.io/sprites/sprites-2/connectors) handle authentication so provider API keys stay out of the browser and off the Sprite.
+
+| Connector | What it does |
 | --- | --- |
-| OpenRouter (native) | Routes Spanish audio to Whisper for transcription and sends text to the chat and planning models. Undilly uses the user’s goals and motivations to suggest a next step. |
-| ElevenLabs (Custom API) | Returns speech and character timestamps. The browser uses them to animate the Three.js avatar’s mouth. |
+| OpenRouter (native) | Routes Spanish speech to Whisper for transcription and sends conversation context to the models that suggest the next step. |
+| ElevenLabs (Custom API) | Generates spoken replies with character timestamps that drive the Three.js avatar’s lip movements. |
 
-Undilly listens again after each spoken reply. Users can interrupt or switch to text. In-app reminders work while the page is open. Optional browser notifications can be delayed while the Sprite sleeps.
+In-app reminders work while the page is open. Optional browser notifications may be delayed while the Sprite sleeps.
 
-## Try it locally
+## Run locally
 
-Use Node.js 22.13 or later and npm. Local mode includes rule-based text guidance, tasks, reminders and maps without API keys. The connected Sprite adds AI-generated suggestions and voice conversations.
+Use Node.js 22.13 or later and npm.
 
 ```sh
 npm ci --ignore-scripts
 npm start
 ```
 
-Open [Undilly locally](http://127.0.0.1:4173). The interface is in Spanish.
+Open [Undilly locally](http://127.0.0.1:4173). The example map, task tracking, reminders and rule-based guidance work without API keys. Use the live demo for AI conversations and voice.
 
-1. Select **Hablar con Undilly** (talk to Undilly) and send `Voy a anotar los precios del café de olla y del latte de vainilla.`
-2. Choose **Editar y crear tarea** (edit and create task). Name the goal, select **1 hora** and click **Guardar tarea** (save task).
-3. Open **Mis metas → Explorar mapa** (my goals → explore map). Select **Marcar como completada** (mark complete) to reveal the next stop.
-
-Run `npm test` to verify the app without calling external providers.
+Run `npm test` to check the app without calling external providers.

@@ -1564,8 +1564,8 @@ function renderPage() {
   if (view === 'history') {
     const all = goals(state)
     panel.innerHTML = timeline(all)
-    if (!all.some((g) => ['cafe', 'podcast'].includes(g.sample)))
-      panel.insertAdjacentHTML('beforeend', btn('examples', 'Explorar dos metas de ejemplo', 'secondary'))
+    if (!all.some((g) => g.sample === 'cv'))
+      panel.insertAdjacentHTML('beforeend', btn('examples', 'Explorar una meta de ejemplo', 'secondary'))
     if ($('projects'))
       $('projects').onchange = (e) => {
         selectedProject = all[Number(e.target.value)].key
@@ -1899,9 +1899,8 @@ async function action(b) {
     if (op === 'sampleGoal') return openSample(b.dataset.sample)
     if (op === 'examples') {
       state = { ...state, ...(await call('examples', {})) }
-      if (openSample(location.hash.slice(1))) return
-      go('home')
-      return toast('Tus mapas de ejemplo están listos.')
+      if (openSample('cv')) return
+      return toast('Ya tienes una meta con el mismo nombre. Conservé tu progreso.')
     }
     if (op === 'showLink') return linkForm()
     if (op === 'link' || op === 'logout') {
@@ -2213,7 +2212,7 @@ document.addEventListener('click', (e) => {
   if (b && state && !b.classList.contains('recoverText')) action(b)
 })
 function openSample(sample) {
-  if (!['cafe', 'podcast', 'ventas', 'ejercicio'].includes(sample)) return false
+  if (!sample) return false
   const goal = goals(state).find((g) => g.sample === sample)
   if (!goal) return false
   selectedProject = goal.key

@@ -115,7 +115,7 @@ test("Sesiones independientes en proyectos, notas, perfil, avisos, borrado y rei
   assert.equal((await a.send("reminder", null, reminder)).data.enabled, true);
   assert.equal((await b.send("reminder", null, reminder)).data.enabled, false);
   await b.post("reset");
-  assert.equal((await a.get()).tasks.length, 47);
+  assert.equal((await a.get()).tasks.length, tasks.length);
   assert.equal((await a.post("push-key")).data.key, ka);
   const restart = await setup(t, dir);
   assert.equal(
@@ -178,7 +178,7 @@ test("Al expirar se limpia solo la demo inactiva. La salida revoca la cookie", a
     401,
   );
   assert.equal((await a.get()).tasks.length, 0);
-  assert.equal((await b.get()).tasks.length, 46);
+  assert.equal((await b.get()).tasks.length, 10);
   assert.equal(readdirSync(join(dir, "visitors")).length, 2);
   const token = b.token();
   assert.equal((await b.post("logout")).status, 200);
@@ -245,7 +245,7 @@ test("Al alcanzar el límite diario la API evita llamadas extra aunque el visita
   assert.equal((await a.post("examples")).status, 200);
 });
 
-test("Los ejemplos se agregan una vez, conservan los datos personales y no disparan avisos", async (t) => {
+test("El ejemplo del CV se agrega una vez, conserva los datos personales y no dispara avisos", async (t) => {
   const { client } = await setup(t);
   const { reminder } = await import("../src/schedule.js");
   const { goals } = await import("../src/projects.js");
@@ -266,14 +266,16 @@ test("Los ejemplos se agregan una vez, conservan los datos personales y no dispa
     goals(one)
       .filter((g) => g.sample)
       .map((g) => [g.sample, g.advances.length, g.pending.length]),
-    [
-      ["podcast", 13, 3],
-      ["cafe", 30, 0],
-    ],
+    [["cv", 7, 3]],
   );
-  const coffee = goals(one).find((g) => g.sample === "cafe");
-  assert.ok(coffee.reached);
-  assert.equal(new Set(coffee.advances.map((a) => a.record.progress)).size, 30);
+  const cv = goals(one).find((g) => g.sample === "cv");
+  assert.match(cv.task, /CV a 3 vacantes en 7 días/);
+  assert.ok(!cv.reached);
+  const start = Date.UTC(2026, 11, 30, 12);
+  assert.ok(cv.advances.every((a) => a.record.ended < start));
+  assert.ok(cv.pending.every((task) => task.due > start));
+  assert.ok(cv.pending.at(-1).due - cv.advances[0].record.ended < 7 * 86400000);
+  assert.equal(new Set(one.tasks.map((task) => task.title)).size, 11);
   assert.deepEqual((await a.get()).reached, one.reached);
   const example = one.tasks.find((t) => t.sample && !t.completed);
   assert.equal(reminder(example, example.due + 60000), null);
