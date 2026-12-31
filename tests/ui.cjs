@@ -1,0 +1,171 @@
+const { chromium } = require(process.env.PW_PATH || 'playwright')
+const assert = require('node:assert/strict')
+const fs = require('node:fs'),
+  os = require('node:os'),
+  path = require('node:path')
+;(async () => {
+  const { createApp } = await import('../src/server.js')
+  const server = createApp({ directory: fs.mkdtempSync(path.join(os.tmpdir(), 'undilly-test-')) })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  fs.mkdirSync('artifacts', { recursive: true })
+  let browser
+  try {
+    browser = await chromium.launch({
+      executablePath: process.env.CHROME_PATH,
+      args: ['--enable-unsafe-swiftshader'],
+    })
+    const p = await browser.newPage({ viewport: { width: 1380, height: 890 } })
+    p.setDefaultTimeout(5500)
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
+    p.on('console', (e) => {
+      if (e.type() === 'error') console.error(e.text())
+    })
+    const click = (s) => p.locator('[data-do="' + s + '"]').click()
+    await p.goto('http://127.0.0.1:' + server.address().port)
+    await p.waitForSelector('[data-do=newTask]')
+    await p.waitForTimeout(1000)
+    await p.screenshot({ path: 'artifacts/inicio.png', fullPage: true })
+    await p.setViewportSize({ width: 390, height: 844 })
+    await p.waitForTimeout(350)
+    await p.screenshot({ path: 'artifacts/movil.png', fullPage: true })
+    console.log('canvas', await p.locator('canvas').count())
+    assert.equal(await p.locator('canvas').count(), 1)
+    assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
+    let requests = 0
+    p.on('request', (r) => {
+      if (r.url().endsWith('/api/speak')) requests++
+    })
+    await p.locator('#voiceStatus').click()
+    if (!process.env.UNDILLY_VOICE) {
+      assert.match(await p.innerText('#modal'), /ChepeTuber/)
+      assert.match(await p.locator('#modal a').getAttribute('href'), /Z3Yo0ZDlF39g2TT3XYHx/)
+    }
+    await p.locator('summary').click()
+    assert.equal(await p.locator('#limit,[data-do=limit],[data-do=preview]').count(), 0)
+    assert.match(await p.innerText('.demoUsage'), /3,000 caracteres/)
+    assert.doesNotMatch(await p.innerText('#modal'), /Muestra guardada de Janet|Guardar límite/)
+    await p.keyboard.press('Escape')
+    assert.equal(requests, 0)
+    await p.locator('#panel [data-do=personal]').click()
+    await p.fill('#goal', 'Lanzar mi app')
+    await p.fill('#name', 'Ana')
+    await click('saveprofile')
+    await p.waitForSelector('.purpose')
+    await click('newTask')
+    await p.locator('#task').fill('Preparar una presentación <b>prueba</b>')
+    await p.click('[data-min="30"]')
+    await click('saveTask')
+    await click('review')
+    await p.waitForSelector('.taskReason')
+    assert.match(await p.innerText('.taskReason'), /Lanzar mi app/)
+    await click('editMotive')
+    await p.fill('#editReason', 'Practicar mi discurso')
+    await click('saveMotive')
+    await p.waitForSelector('#editReason', { state: 'hidden' })
+    assert.match(await p.innerText('.taskReason'), /Practicar mi discurso/)
+    await click('editMotive')
+    await p.fill('#editReason', '')
+    await click('saveMotive')
+    await p.waitForSelector('#editReason', { state: 'hidden' })
+    assert.match(await p.innerText('.taskReason'), /Lanzar mi app/)
+    await click('work')
+    await p.locator('[data-block="perfect"]').click()
+    assert.equal(await p.inputValue('#why'), '')
+    await click('plan')
+    await p.waitForSelector('[data-do="start"]')
+    assert.match(await p.innerText('#panel'), /diapositiva/)
+    assert.equal(await p.locator('.card b b').count(), 0)
+    await click('start')
+    await p.waitForSelector('#clock')
+    await p.reload()
+    await p.waitForSelector('#clock')
+    await click('smaller')
+    await p.waitForSelector('[data-do="start"]')
+    assert.match(await p.innerText('#panel'), /30 segundos/)
+    await click('start')
+    await click('finish')
+    await p.fill('#progress', 'Hice el índice')
+    await p.fill('#next', 'Armar el segundo ejemplo')
+    await p.click('[data-min="60"]')
+    await click('done')
+    await p.waitForSelector('#panel [data-do="history"]')
+    await p.locator('nav [data-do="history"]').click()
+    assert.equal(await p.innerText('.projectCount'), '1 avance')
+    assert.equal(await p.locator('.pauses').count(), 0)
+    assert.equal(await p.locator('.timeline li').count(), 1)
+    assert.equal(await p.innerText('.stepBody p'), 'Hice el índice')
+    assert.match(await p.innerText('.upNext'), /segundo ejemplo/)
+    await click('note')
+    await p.fill('#noteText', 'Preparé el índice <b>final</b>')
+    await click('saveNote')
+    await p.waitForSelector('#noteText', { state: 'hidden' })
+    assert.equal(await p.innerText('.stepBody p'), 'Preparé el índice <b>final</b>')
+    assert.equal(await p.locator('.stepBody b').count(), 0)
+    assert.equal(await p.locator('[data-do^="resume"]').count(), 1)
+    await click('resume0')
+    await click('plan')
+    await p.waitForSelector('[data-do="start"]')
+    assert.match(await p.innerText('#panel'), /segundo ejemplo/)
+    await p.locator('header [data-do="settings"]').click()
+    p.once('dialog', (d) => d.accept())
+    await click('reset')
+    await p.waitForSelector('[data-do=newTask]')
+    const req = async (path, body) => {
+      const res = await p.request.fetch('http://127.0.0.1:' + server.address().port + '/api/' + path, {
+        method: body ? 'POST' : 'GET',
+        headers: { 'X-Undilly': '1' },
+        data: body,
+      })
+      assert(res.ok())
+      return res.json()
+    }
+    const current = await req('state')
+    await req('profile', { revision: current.revision, voice: 'janet', avatar: 'mint' })
+    await p.reload()
+    await p.waitForSelector('#figure[data-avatar=mint] canvas')
+    await p.locator('#voiceStatus').click()
+    assert.match(await p.innerText('#modal'), /Janet · Español de México/)
+    assert.equal(await p.locator('#modal a').count(), 0)
+    assert.equal(requests, 0)
+    let remaining = 17
+    const demoBudget = () => ({ used: 3000 - remaining, limit: 3000, remaining })
+    await p.route('**/api/state', async (route) => {
+      const response = await route.fetch()
+      const state = await response.json()
+      await route.fulfill({
+        response,
+        json: { ...state, info: { connected: ['elevenlabs', 'openrouter'] }, budget: demoBudget() },
+      })
+    })
+    await p.route('**/api/budget', (route) => route.fulfill({ json: demoBudget() }))
+    await p.route('**/api/speak', (route) =>
+      route.fulfill({ status: 402, json: { error: 'budget', budget: demoBudget() } }),
+    )
+    await p.reload()
+    await p.waitForSelector('[data-do=newTask]')
+    await click('speak')
+    await p.waitForSelector('#notice:not([hidden])')
+    assert.match(await p.innerText('#notice'), /DEMO.*Quedan 17/)
+    remaining = 0
+    await click('speak')
+    await p.waitForFunction(() => document.getElementById('notice').textContent.includes('Alcanzaste'))
+    assert.match(await p.innerText('#notice'), /DEMO de 3,000 caracteres.*por escrito/)
+    await p.locator('#voiceStatus').click()
+    assert.match(await p.innerText('.demoUsage'), /Se agotó/)
+    assert.equal(await p.locator('#autoVoice,[data-do=sample]').count(), 0)
+    await p.keyboard.press('Escape')
+    await click('chat')
+    await click('startVoice')
+    assert.match(await p.innerText('#notice'), /DEMO de 3,000 caracteres/)
+    assert(await p.isVisible('#thought'))
+    assert.deepEqual(errors, [])
+    console.log('OK · interfaz móvil y escritorio, avatar, historial y borrado')
+  } finally {
+    await browser?.close()
+    server.close()
+  }
+})().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 600">
+<defs>
+<linearGradient id="ground" x2=".23" y2="1"><stop stop-color="#329a83"/><stop offset="1" stop-color="#7ccd82"/></linearGradient>
+<linearGradient id="water" x2=".23" y2="1"><stop stop-color="#78e5db"/><stop offset="1" stop-color="#489cca"/></linearGradient>
+<linearGradient id="green" x2=".23" y2="1"><stop stop-color="#76d387"/><stop offset="1" stop-color="#128975"/></linearGradient>
+<linearGradient id="roof" x2=".23" y2="1"><stop stop-color="#fa9875"/><stop offset="1" stop-color="#dd4864"/></linearGradient>
+<pattern id="flecks" width="137" height="102" patternUnits="userSpaceOnUse">
+<path stroke="#fff" stroke-width="3" opacity=".6" d="M20 22h7m5 5h3m24 43h7M126 40h4" stroke-linecap="round"/>
+<path d="M90 90l-3-5m9 5 4-4m-84-9h6m53-60h6" stroke="#453958" opacity=".13" stroke-width="3" stroke-linecap="round"/></pattern>
+<g id="pine"><ellipse cx="4" cy="-3" rx="25" ry="7" fill="#254564" opacity=".19"/><path d="M-4-20h8V0h-8" fill="#805869"/><path d="M0-92l-20 39 9-2-17 24 10-2-14 18q31 12 63 0L17-33l10 2-16-24 9 2z" fill="url(#green)"/><path d="M0-92l20 39-9-2 16 24-10-2 14 18q-12 6-35 6l10-13-9-1 8-14-8-1 7-14-9 2z" fill="#175375" opacity=".48"/><path d="M0-92l-20 39 8-2L0-81 5-75Z" fill="#fff8bc" opacity=".6"/></g>
+<g id="grove"><use xlink:href="#pine" transform="translate(-20 -16) scale(0.8)"/>
+<use xlink:href="#pine" transform="translate(25 -8) scale(0.72)"/>
+<use xlink:href="#pine" transform="translate(0 0) scale(1.15)"/></g>
+<g id="star"><path fill="#fff59c" d="M0-10Q0 0 8 0Q0 0 0 10Q0 0-8 0Q0 0 0-10"/></g>
+<g id="bridge"><path d="M-47-24h94v44h-94z" fill="#ffd587" stroke="#944e43" stroke-width="4"/><path d="M-31-22v42m16-42v42M0-22v42m15-42v42m16-42v42M-50-14H50M-50 12H50" stroke="#bf734f" stroke-width="3"/></g>
+
+<g id="cap"><ellipse rx="27" ry="7" fill="#32685a" opacity=".4"/><path d="M-12-39l-3 32q15 11 30 0l-5-32" fill="#fff0c8"/><path d="M-35-30C-35-76 31-79 35-30Q0-10-35-30" fill="url(#roof)"/><g fill="#fffad4"><circle cx="-10" cy="-51" r="7"/><circle cx="16" cy="-44" r="5"/><circle cx="-25" cy="-37" r="4"/></g></g>
+<g id="hut"><ellipse cy="-2" rx="79" ry="16" fill="#36625d" opacity=".36"/><path d="M-51-85l9-44h19v40" fill="#8d5865"/><path d="M-56-66L0-106 56-66V-4Q0 7-56-4Z" fill="#ffdc97"/><path d="M-71-52L-15-123Q0-136 14-123L71-52Q46-58 0-98Q-33-62-71-52" fill="#8c384d"/><path d="M-74-61L-13-132Q0-145 13-132L73-61Q42-64 0-106Q-37-67-74-61" fill="url(#roof)"/><path d="M-15 0V-33a15 15 0 0 1 30 0V0" fill="#844158"/><circle cy="-65" r="13" fill="#aa6057"/><circle cy="-65" r="9" fill="#fff5a1"/><path d="M-47-42h17v20h-17zM30-42h17v20H30z" fill="#41869d"/></g>
+</defs>
+<rect width="1000" height="600" fill="url(#ground)"/>
+<path d="M35 459Q-12 230 252 224Q334 213 322 111Q396-23 662 72T958 110Q1049 184 865 255T611 451Q563 528 365 475T124 523Z" fill="#a7dc81"/>
+<path d="M22 470Q199 346 400 441T768 305T1071 275V620H0Z" fill="#76b969" opacity=".65"/>
+<g fill="none" stroke-linecap="round"><path d="M385 650C490 480 251 445 380 342S238 170 310-42" stroke="#246c83" opacity=".26" stroke-width="73"/><path d="M385 650C490 480 251 445 380 342S238 170 310-42" stroke="#fff9c3" stroke-width="64"/><path d="M385 650C490 480 251 445 380 342S238 170 310-42" stroke="url(#water)" stroke-width="53"/><path d="M385 650C490 480 251 445 380 342S238 170 310-42" stroke="white" stroke-width="3.5" stroke-dasharray="12 24 42 76" opacity=".8"/></g><rect width="1000" height="600" fill="url(#flecks)"/>
+<g transform="translate(359 377) rotate(29)"><use xlink:href="#bridge" transform="translate(0 0) scale(1)"/></g>
+<use xlink:href="#grove" transform="translate(159 99) scale(1.2)"/>
+<use xlink:href="#grove" transform="translate(254 128) scale(1.55)"/>
+<use xlink:href="#grove" transform="translate(394 50) scale(1)"/>
+<use xlink:href="#grove" transform="translate(531 95) scale(1.4)"/>
+<use xlink:href="#grove" transform="translate(700 59) scale(1)"/>
+<use xlink:href="#grove" transform="translate(828 99) scale(1)"/>
+<use xlink:href="#grove" transform="translate(955 160) scale(1.65)"/>
+<use xlink:href="#grove" transform="translate(898 237) scale(1)"/>
+<use xlink:href="#grove" transform="translate(763 327) scale(1)"/>
+<use xlink:href="#grove" transform="translate(721 391) scale(1.5)"/>
+<use xlink:href="#grove" transform="translate(848 454) scale(1)"/>
+<use xlink:href="#grove" transform="translate(944 460) scale(1.85)"/>
+<use xlink:href="#grove" transform="translate(98 236) scale(1.55)"/>
+<use xlink:href="#grove" transform="translate(28 336) scale(1.5)"/>
+<use xlink:href="#grove" transform="translate(180 255) scale(1.25)"/>
+<use xlink:href="#grove" transform="translate(522 333) scale(0.85)"/>
+<use xlink:href="#grove" transform="translate(38 595) scale(1.4)"/>
+<use xlink:href="#grove" transform="translate(161 628) scale(1.8)"/>
+<use xlink:href="#grove" transform="translate(281 571) scale(1.15)"/>
+<use xlink:href="#grove" transform="translate(419 622) scale(1.2)"/>
+<use xlink:href="#grove" transform="translate(722 622) scale(1.8)"/>
+<use xlink:href="#grove" transform="translate(952 634) scale(1.5)"/>
+<use xlink:href="#hut" transform="translate(602 535) scale(1.19)"/><use xlink:href="#hut" transform="translate(168 175) scale(0.75)"/>
+<use xlink:href="#cap" transform="translate(91 282) scale(0.66)"/>
+<use xlink:href="#cap" transform="translate(135 291) scale(0.46)"/>
+<use xlink:href="#cap" transform="translate(237 475) scale(0.9)"/>
+<use xlink:href="#cap" transform="translate(269 480) scale(0.48)"/>
+<use xlink:href="#cap" transform="translate(770 473) scale(1)"/>
+<use xlink:href="#cap" transform="translate(812 481) scale(0.6)"/>
+<use xlink:href="#cap" transform="translate(914 348) scale(0.7)"/>
+<use xlink:href="#cap" transform="translate(594 167) scale(0.46)"/>
+<use xlink:href="#cap" transform="translate(513 504) scale(0.41)"/>
+<use xlink:href="#cap" transform="translate(682 535) scale(0.49)"/>
+<use xlink:href="#cap" transform="translate(469 105) scale(0.61)"/>
+<use xlink:href="#cap" transform="translate(492 108) scale(0.34)"/>
+<use xlink:href="#star" transform="translate(264 189) scale(1)"/>
+<use xlink:href="#star" transform="translate(146 335) scale(1)"/>
+<use xlink:href="#star" transform="translate(440 290) scale(1)"/>
+<use xlink:href="#star" transform="translate(795 109) scale(1)"/>
+<use xlink:href="#star" transform="translate(663 357) scale(1)"/>
+<use xlink:href="#star" transform="translate(480 510) scale(1)"/>
+<use xlink:href="#star" transform="translate(900 420) scale(1)"/>
+<use xlink:href="#star" transform="translate(100 540) scale(1)"/>
+<use xlink:href="#star" transform="translate(564 398) scale(1)"/>
+<use xlink:href="#star" transform="translate(240 115) scale(1)"/>
+<use xlink:href="#star" transform="translate(650 78) scale(1)"/>
+<use xlink:href="#star" transform="translate(852 381) scale(1)"/>
+</svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 600">
+<defs>
+<linearGradient id="ground" x2=".23" y2="1"><stop stop-color="#f29870"/><stop offset="1" stop-color="#ffe9a2"/></linearGradient>
+<linearGradient id="water" x2=".23" y2="1"><stop stop-color="#78e5db"/><stop offset="1" stop-color="#489cca"/></linearGradient>
+<linearGradient id="green" x2=".23" y2="1"><stop stop-color="#76d387"/><stop offset="1" stop-color="#128975"/></linearGradient>
+<linearGradient id="roof" x2=".23" y2="1"><stop stop-color="#fa9875"/><stop offset="1" stop-color="#dd4864"/></linearGradient>
+<pattern id="flecks" width="137" height="102" patternUnits="userSpaceOnUse">
+<path stroke="#fff" stroke-width="3" opacity=".6" d="M20 22h7m5 5h3m24 43h7M126 40h4" stroke-linecap="round"/>
+<path d="M90 90l-3-5m9 5 4-4m-84-9h6m53-60h6" stroke="#453958" opacity=".13" stroke-width="3" stroke-linecap="round"/></pattern>
+<g id="pine"><ellipse cx="4" cy="-3" rx="25" ry="7" fill="#254564" opacity=".19"/><path d="M-4-20h8V0h-8" fill="#805869"/><path d="M0-92l-20 39 9-2-17 24 10-2-14 18q31 12 63 0L17-33l10 2-16-24 9 2z" fill="url(#green)"/><path d="M0-92l20 39-9-2 16 24-10-2 14 18q-12 6-35 6l10-13-9-1 8-14-8-1 7-14-9 2z" fill="#175375" opacity=".48"/><path d="M0-92l-20 39 8-2L0-81 5-75Z" fill="#fff8bc" opacity=".6"/></g>
+<g id="grove"><use xlink:href="#pine" transform="translate(-20 -16) scale(0.8)"/>
+<use xlink:href="#pine" transform="translate(25 -8) scale(0.72)"/>
+<use xlink:href="#pine" transform="translate(0 0) scale(1.15)"/></g>
+<g id="star"><path fill="#fff59c" d="M0-10Q0 0 8 0Q0 0 0 10Q0 0-8 0Q0 0 0-10"/></g>
+<g id="bridge"><path d="M-47-24h94v44h-94z" fill="#ffd587" stroke="#944e43" stroke-width="4"/><path d="M-31-22v42m16-42v42M0-22v42m15-42v42m16-42v42M-50-14H50M-50 12H50" stroke="#bf734f" stroke-width="3"/></g>
+
+<g id="dune"><path d="M-182 0Q-32-36 0-100Q41-31 166 0Z" fill="#fff2a9"/><path d="M0-100Q79-40 166 0H-101Q47-41 0-100" fill="#ea8356"/></g>
+<g id="pyramid"><path d="M-113-7L0-141L105-15L7 9Z" fill="#ffcf6b"/><path d="M0-141L105-15L8 9Z" fill="#ba5945"/><path d="M-113-7L0-141L-57-7Z" fill="#ffec99"/><path d="M-28-107L0-141L28-108L3-102Z" fill="#fff7c0"/><path d="M-94-28L-48-23M-43-58L3-54m-60-25 30 3M-16-23h20" fill="none" stroke="#e69c51" stroke-width="5"/></g>
+<g id="palm"><ellipse rx="40" ry="7" fill="#b65644" opacity=".29"/><path d="M-5 0Q-17-42 9-87Q0-45 7 0" fill="#984c44"/><path d="M7-75Q-29-108-52-68Q-33-82 7-75Q-22-84-27-37Q-13-66 7-75Q37-37 35-32Q43-69 7-75" fill="#238879"/><path d="M7-75Q13-117-17-121Q-13-105 7-75Q53-117 59-77Q33-91 7-75Q22-113 46-119Q17-124 7-75" fill="#73bd63"/></g>
+<g id="cactus"><ellipse rx="25" ry="7" fill="#db8a57"/><path d="M0 0V-81M0-36Q-26-34-24-57M0-19Q23-19 22-43" fill="none" stroke="#309583" stroke-width="15" stroke-linecap="round"/><circle cy="-87" r="9" fill="#ed4974"/></g>
+</defs>
+<rect width="1000" height="600" fill="url(#ground)"/>
+<use xlink:href="#dune" transform="translate(205 93) scale(1.25)"/>
+<use xlink:href="#dune" transform="translate(561 74) scale(1)"/>
+<use xlink:href="#dune" transform="translate(847 107) scale(1.36)"/>
+<use xlink:href="#dune" transform="translate(0 163) scale(1)"/>
+<use xlink:href="#dune" transform="translate(920 254) scale(1)"/>
+<path d="M-20 307Q39 297 155 263T435 240Q554 269 725 202T1050 200V650H-20Z" fill="#ffdb85"/>
+<path d="M-20 373Q115 262 250 312T610 324T1070 276V620H-20Z" fill="#ffd080"/>
+<path d="M-10 482Q290 350 497 463T1017 378V600H-10Z" fill="#ffe698"/>
+<rect width="1000" height="600" fill="url(#flecks)"/>
+<use xlink:href="#pyramid" transform="translate(295 131) scale(0.85)"/>
+<use xlink:href="#pyramid" transform="translate(160 197) scale(1.13)"/>
+<use xlink:href="#pyramid" transform="translate(773 388) scale(1.16)"/>
+<use xlink:href="#pyramid" transform="translate(912 403) scale(0.82)"/>
+<path d="M40 551C87 468 305 512 300 543S431 553 414 598H-5Z" fill="url(#water)" stroke="#fdf5ca" stroke-width="11"/>
+<path d="M37 568q118-58 234-22M167 572q59-14 99-5" stroke="#90f8ea" stroke-width="6" fill="none" stroke-linecap="round"/>
+<use xlink:href="#palm" transform="translate(260 510) scale(1.07)"/>
+<use xlink:href="#palm" transform="translate(305 509) scale(0.67)"/>
+<use xlink:href="#palm" transform="translate(71 528) scale(0.78)"/>
+<use xlink:href="#palm" transform="translate(388 604) scale(1)"/>
+<use xlink:href="#palm" transform="translate(804 428) scale(0.82)"/>
+<use xlink:href="#palm" transform="translate(879 456) scale(1.1)"/>
+<use xlink:href="#palm" transform="translate(936 449) scale(0.62)"/>
+<use xlink:href="#cactus" transform="translate(65 324) scale(0.96)"/>
+<use xlink:href="#cactus" transform="translate(122 321) scale(0.6)"/>
+<use xlink:href="#cactus" transform="translate(510 351) scale(0.72)"/>
+<use xlink:href="#cactus" transform="translate(939 191) scale(1)"/>
+<use xlink:href="#cactus" transform="translate(689 245) scale(0.6)"/>
+<use xlink:href="#cactus" transform="translate(572 521) scale(1.04)"/>
+<use xlink:href="#cactus" transform="translate(619 518) scale(0.61)"/>
+<use xlink:href="#cactus" transform="translate(352 192) scale(0.47)"/>
+<use xlink:href="#dune" transform="translate(954 588) scale(1.36)"/>
+<use xlink:href="#dune" transform="translate(771 597) scale(0.86)"/>
+<use xlink:href="#dune" transform="translate(552 631) scale(0.72)"/>
+</svg>

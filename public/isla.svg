@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 600">
+<defs>
+ <linearGradient id="sea" x1=".25" x2=".9" y2=".85"><stop stop-color="#86e4da"/><stop offset=".55" stop-color="#61c9d6"/><stop offset="1" stop-color="#549fc9"/></linearGradient>
+ <linearGradient id="grass" x1=".7" x2=".3" y2="1"><stop stop-color="#7eceab"/><stop offset=".48" stop-color="#9edb9a"/><stop offset="1" stop-color="#d3e995"/></linearGradient>
+ <linearGradient id="pine" x2=".4" y2=".85"><stop stop-color="#5fc894"/><stop offset="1" stop-color="#187a76"/></linearGradient>
+ <linearGradient id="mt" x2=".2" y2="1"><stop stop-color="#9b89c0"/><stop offset="1" stop-color="#6577a4"/></linearGradient>
+ <linearGradient id="river" x2=".6" y2="1"><stop stop-color="#57b5cf"/><stop offset=".7" stop-color="#76ddd8"/><stop offset="1" stop-color="#42a8c2"/></linearGradient>
+ <pattern id="waves" width="165" height="95" patternUnits="userSpaceOnUse">
+  <path d="M18 25q7 6 15 0t15 0m18 44h20m-9 5h17m36-27h10m-23 34q5 4 10 0t10 0M5 55h4M86 4h10" stroke="white" opacity=".46" fill="none" stroke-width="2.4" stroke-linecap="round"/>
+ </pattern>
+ <pattern id="field" width="96" height="75" patternUnits="userSpaceOnUse"><path d="M14 18l-3-6m8 5 2-4m52 26 3-5m-8 6-1-4" stroke="#62ae77" stroke-width="3" stroke-linecap="round" opacity=".48"/><g fill="#fffcad"><circle cx="39" cy="52" r="3"/><circle cx="45" cy="48" r="2"/><circle cx="88" cy="9" r="2.4"/></g></pattern>
+ <path id="coast" d="M77 418Q61 394 98 378T144 329Q118 321 124 299Q129 274 177 271Q209 273 229 250T280 227Q313 213 310 192T328 162Q358 146 350 126Q341 92 399 96T470 85Q520 64 554 87Q594 101 626 75Q679 53 714 77T764 113Q791 123 816 111T860 127Q911 135 886 171Q865 186 913 214Q953 249 897 268Q852 276 845 315T789 349Q748 335 704 358T637 397Q616 422 631 449T605 489Q569 495 554 517T504 531Q478 515 449 531Q394 551 387 525T333 495Q305 501 293 472T248 456Q222 475 198 469Q159 465 143 491T84 494Q45 481 72 460Q89 444 77 418Z"/>
+ <g id="tree">
+  <ellipse cx="6" cy="-2" rx="20" ry="7" fill="#256652" opacity=".22"/>
+  <path d="M-3 0v-24h6V0" fill="#855f51"/>
+  <path d="M0-63Q-8-42-16-32l6-1-11 18 5 3q16 7 36-2l-11-19 6 2z" fill="url(#pine)"/>
+  <path d="M0-63L16-31l-7-2 11 19q-9 4-21 5l6-12-7 1 4-14-5 1z" fill="#135f68" opacity=".59"/>
+  <path d="M0-61L-15-32l10-4zM-9-30l-9 14 8-3 6-12" fill="#9be09b" opacity=".72"/>
+ </g>
+ <g id="forest">
+  <use xlink:href="#tree" transform="translate(16 -24) scale(.95)"/><use xlink:href="#tree" transform="translate(46 -21) scale(.68)"/>
+  <use xlink:href="#tree" transform="translate(-13 -11) scale(.72)"/><use xlink:href="#tree" transform="translate(32 -5) scale(1.05)"/>
+  <use xlink:href="#tree" transform="translate(0 4) scale(.9)"/><use xlink:href="#tree" transform="translate(58 2) scale(.6)"/>
+ </g>
+ <g id="peak">
+  <path d="M-83 0L-53-41-37-49-5-110q5-10 12 0L35-66 45-63 79-3Q8 25-83 0" fill="url(#mt)"/>
+  <path d="M2-113L35-66 45-63 79-3 21 12 28-12 6-53 7-72-13-61Z" fill="#535b93"/>
+  <path d="M-76-3l39-46-4 13 7-6-30 38zm50 7L-5-48-10-7z" fill="#bcb2dc" opacity=".7"/>
+  <path d="M-32-59L-5-110q5-10 12 0L35-66 45-63 25-59 13-66 6-50-4-70-23-58-15-73Z" fill="#fff9e9"/>
+  <path d="M2-112l33 46 10 3-20 4-12-7-7 16 4-27-10-8z" fill="#c4deff"/>
+ </g>
+ <g id="stone"><ellipse cx="3" cy="2" rx="17" ry="5" fill="#235265" opacity=".18"/><path d="M-14 0l4-10 10-6 11 4 4 12-11 4z" fill="#7f849c"/><path d="M-14 0l4-10 10-6 11 4-12 3-3 10z" fill="#d3cccd"/></g>
+ <g id="rock"><ellipse rx="35" ry="11" fill="none" stroke="#d9fbf2" stroke-width="3"/><use xlink:href="#stone" transform="scale(1.6)"/><use xlink:href="#stone" transform="translate(19 4) scale(.68)"/></g>
+ <g id="outcrop"><ellipse cy="9" rx="65" ry="24" fill="#a7efdf"/><ellipse cy="8" rx="59" ry="19" fill="#fff5c0"/><ellipse rx="52" ry="19" fill="#98d296"/><use xlink:href="#forest" transform="translate(-15 0) scale(.85)"/><use xlink:href="#stone" transform="translate(-39 8)"/></g>
+ <g id="tent">
+  <ellipse cx="5" cy="5" rx="50" ry="12" fill="#477951" opacity=".3"/>
+  <path d="M-43 3L-14-44l32-5 28 45-34 15z" fill="#ec7850"/>
+  <path d="M-43 3l29-47 27 55z" fill="#ffd074"/><path d="M-31 5l16-31L0 9z" fill="#68425b"/>
+  <path d="M-20-51L12 9M-8-51L-42 4" stroke="#9b5b45" stroke-width="3"/>
+  <path d="M4-46L33 1" stroke="#ffb465" stroke-width="4"/>
+ </g>
+ <g id="boat">
+  <ellipse cy="6" rx="39" ry="7" fill="#2f86a6" opacity=".55"/>
+  <path d="M-36-5L36-11 19 5-18 8Z" fill="#ad5e53"/><path d="M-35-4L36-10" stroke="#ffce79" stroke-width="5"/>
+  <path d="M-2-9V-79" stroke="#613d58" stroke-width="4"/>
+  <path d="M-7-64Q-33-39-33-12L-7-16Z" fill="#fff2d2"/><path d="M3-63Q33-44 27-19L3-16Z" fill="#fffcf8"/>
+  <path d="M0-80l25 6-25 5z" fill="#ed6657"/>
+  <path d="M-40 1h-22m10 6h12m24 8h28" stroke="white" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+ </g>
+ <g id="watch">
+  <ellipse cy="6" rx="32" ry="9" fill="#42635d" opacity=".25"/>
+  <path d="M-19 3l9-66h21L20 3Q-1 14-19 3" fill="#fff2d1"/>
+  <path d="M-17-13l2-16h30l2 16Q-1-8-17-13M-12-45l2-14h21l2 14z" fill="#e35d55"/>
+  <path d="M-12-65v-17l12-10 12 10v17z" fill="#7c5261"/><path d="M-8-79H8v12H-8z" fill="#ffda65"/>
+  <path d="M-19-81L0-97 19-81" fill="#df575e"/><path d="M-18-62h36" stroke="#634661" stroke-width="6"/>
+  <path d="M-5 7v-7a5 5 0 0 1 10 0v7M0-56v62l20-3-9-59" fill="#66465c" fill-opacity=".3"/>
+ </g>
+</defs>
+<rect width="1000" height="600" fill="url(#sea)"/>
+<rect width="1000" height="600" fill="url(#waves)"/>
+<g fill="none" stroke-linejoin="round">
+ <use xlink:href="#coast" stroke="#9af2dd" opacity=".33" stroke-width="80"/>
+ <use xlink:href="#coast" stroke="#e3fff8" opacity=".6" stroke-width="73"/>
+ <use xlink:href="#coast" stroke="#96e6d2" stroke-width="69"/>
+ <use xlink:href="#coast" stroke="#fffcdb" stroke-width="46"/>
+</g>
+<use xlink:href="#coast" transform="translate(0 12)" fill="#ae7666" stroke="#b8846a" stroke-width="12"/>
+<use xlink:href="#coast" transform="translate(0 7)" fill="#eab071" stroke="#e9b576" stroke-width="15"/>
+<use xlink:href="#coast" fill="url(#grass)" stroke="#ffe7a8" stroke-width="16"/>
+<use xlink:href="#coast" fill="url(#field)"/>
+<path d="M365 132q18-50 110-38t112 23q-27 41-84 26t-138-11M354 490q100-32 175 7-55 27-106 19zM716 257q74-88 160-42l-60 84-46 19z" fill="#56b292" opacity=".4"/>
+<path d="M335 221q101 32 62 78t-54 66q-27 43-5 76t-2 71" stroke="#f3e3a5" stroke-width="40" fill="none"/>
+<path d="M335 221q101 32 62 78t-54 66q-27 43-5 76t-2 71" stroke="url(#river)" stroke-width="28" fill="none"/>
+<path d="M350 225q89 29 42 71l-48 58m-19 34q-4 18 2 29m12 39q10 27-6 43" fill="none" stroke="#d1f9ed" stroke-width="3" stroke-linecap="round"/>
+<path d="M316 494l40 3-7 32q-28 14-41-7" fill="#5bc5d7"/><path d="M320 496l-4 25m15-20-2 30m18-25-3 15" stroke="#bff9ef" stroke-width="5"/>
+<g fill="#effffd"><circle cx="310" cy="526" r="9"/><circle cx="325" cy="529" r="12"/><circle cx="342" cy="529" r="8"/></g>
+<g transform="translate(345 370) rotate(27)"><rect x="-38" y="-18" width="76" height="36" rx="5" fill="#a66248"/><path d="M-31-15v29m10-29v29m10-29v29m11-29v29m11-29v29m10-29v29m10-29v29" stroke="#fec47b" stroke-width="8"/></g>
+<use xlink:href="#outcrop" transform="translate(114 170) scale(1.23)"/><use xlink:href="#watch" transform="translate(109 164)"/>
+<use xlink:href="#rock" transform="translate(209 187) scale(.65)"/><use xlink:href="#rock" transform="translate(56 229) scale(.55)"/>
+<use xlink:href="#boat" transform="translate(186 568) rotate(-5) scale(.84)"/>
+<use xlink:href="#outcrop" transform="translate(780 490) scale(1.1)"/>
+<use xlink:href="#rock" transform="translate(884 504) scale(.9)"/><use xlink:href="#rock" transform="translate(709 525) scale(.49)"/>
+<use xlink:href="#boat" transform="translate(927 379) scale(.7)"/>
+<use xlink:href="#rock" transform="translate(325 76) scale(.54)"/>
+<use xlink:href="#peak" transform="translate(519 123) scale(.78)"/><use xlink:href="#peak" transform="translate(412 140) scale(.83)"/><use xlink:href="#peak" transform="translate(465 140) scale(1.07)"/>
+<use xlink:href="#forest" transform="translate(371 151) scale(.65)"/><use xlink:href="#forest" transform="translate(496 155) scale(.79)"/>
+<use xlink:href="#forest" transform="translate(690 115) scale(.73)"/>
+<use xlink:href="#forest" transform="translate(245 245) scale(.85)"/><use xlink:href="#tree" transform="translate(309 260) scale(.62)"/>
+<use xlink:href="#forest" transform="translate(172 318) scale(.88)"/><use xlink:href="#tree" transform="translate(147 344) scale(.7)"/>
+<use xlink:href="#stone" transform="translate(186 340) scale(.6)"/><use xlink:href="#stone" transform="translate(216 330)"/>
+<use xlink:href="#tent" transform="translate(226 439) scale(.83)"/><use xlink:href="#tree" transform="translate(276 428) scale(.84)"/>
+<use xlink:href="#forest" transform="translate(395 492) scale(.82)"/>
+<use xlink:href="#forest" transform="translate(540 477) scale(.86)"/>
+<use xlink:href="#tree" transform="translate(485 312) scale(.91)"/><use xlink:href="#tree" transform="translate(459 316) scale(.56)"/>
+<use xlink:href="#tent" transform="translate(653 337) scale(.62)"/>
+<use xlink:href="#forest" transform="translate(757 324) scale(.87)"/>
+<use xlink:href="#peak" transform="translate(726 279) scale(.79)"/>
+<use xlink:href="#tree" transform="translate(674 287) scale(.75)"/>
+<use xlink:href="#forest" transform="translate(856 249) scale(.69)"/>
+<use xlink:href="#stone" transform="translate(863 269)"/>
+<g fill="none" stroke="#416685" stroke-width="3.6" stroke-linecap="round"><path d="M193 93q10-3 15 6 2-10 15-10m-4-19q7-2 12 5 5-7 12-6m-4 38q7-1 11 5 4-8 13-7M640 512q10-6 16 4 2-9 12-10m-6-16q6-2 11 3 3-7 12-6"/></g>
+</svg>

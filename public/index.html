@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es-MX">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Undilly · Mi espacio</title>
+  <link rel="icon" href="/logo.svg" /><link rel="stylesheet" href="/styles.css" />
+  <header>
+    <div class="logo"><img src="/logo.svg" alt="" />Undilly</div>
+    <nav>
+      <button data-do="home" class="active">Mis tareas</button
+      ><button data-do="history">Mis metas</button>
+    </nav>
+    <button data-do="settings" class="circle" aria-label="Ajustes" title="Ajustes">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
+        <circle cx="9" cy="7" r="2.4" />
+        <circle cx="15" cy="17" r="2.4" />
+      </svg>
+    </button>
+  </header>
+  <aside id="checkin" aria-live="polite" hidden></aside>
+  <main>
+    <section id="scene" aria-label="Undilly, tu acompañante">
+      <div class="badge"><b></b><span id="mood">Aquí contigo</span></div>
+      <button id="voiceStatus" data-do="settings" title="Ajustes de voz">Ajustes de voz</button>
+      <div id="figure"><img src="/logo.svg" alt="Undilly" /></div>
+      <div class="bubble">
+        <div class="listeningHint" aria-hidden="true">Pulsa Detener para terminar el dictado.</div>
+        <button
+          class="circle"
+          data-do="speak"
+          aria-label="Escuchar este mensaje"
+          title="Escuchar este mensaje"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9v6h4l5 4V5L7 9H3ZM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+          </svg></button
+        ><span id="message"></span>
+      </div>
+    </section>
+    <section id="panel" aria-live="polite"><p>Preparando tu espacio…</p></section>
+  </main>
+  <footer>
+    <button data-do="settings" id="privacy">Privacidad y voz</button>
+  </footer>
+  <dialog id="overview" aria-labelledby="fullTitle"></dialog>
+  <dialog id="modal"></dialog>
+  <div id="notice" role="status" hidden></div>
+  <script type="module" src="/app.js"></script>
+</html>
