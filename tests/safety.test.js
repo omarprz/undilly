@@ -208,3 +208,65 @@ test('El servidor protege texto, voz, registros y cuotas con conectores simulado
   assert.equal(end.budget.used, 0)
   assert.equal(end.tasks.length, 0)
 })
+
+const menu = [turn("I have 20 drinks to put on my coffee shop's online menu, where should I start?")]
+const action = 'Start by grouping drinks into categories like hot, cold, signature, and seasonal.'
+const menuAnswer = {
+  reply: action + ' Need help listing categories?',
+  step: 'List categories for the drinks like hot, cold, signature, and seasonal',
+}
+
+test('Voice keeps the menu suggestion when a follow-up puts the answer one character over budget', async () => {
+  assert.equal(menuAnswer.reply.length, 111)
+  let calls = 0
+  const api = {
+    chat: async () => {
+      calls++
+      return menuAnswer
+    },
+  }
+  assert.deepEqual(await dialogue(api, menu, '', true, '', {}, 'en'), {
+    reply: action,
+    step: menuAnswer.step,
+    local: false,
+  })
+  assert.equal(calls, 1)
+  assert.deepEqual(await dialogue(api, menu, '', false, '', {}, 'en'), { ...menuAnswer, local: false })
+})
+
+test('Voice preserves the exact limit and uses whole actions in either language', async () => {
+  const ask = (reply, step, language) =>
+    dialogue({ chat: async () => ({ reply, step }) }, menu, '', true, '', {}, language)
+  const limit = menuAnswer.reply.replace('drinks', 'items')
+  assert.equal(limit.length, 110)
+  assert.equal((await ask(limit, menuAnswer.step, 'en')).reply, limit)
+  const start = 'Agrupa tus bebidas en categorías como cafés fríos, calientes y especiales de temporada.'
+  const step = 'Agrupar las bebidas por categoría'
+  const reply = start + ' ¿Quieres ayuda para elegir las categorías?'
+  assert(reply.length > 110)
+  assert.equal((await ask(reply, step, 'es')).reply, start)
+  const long =
+    'Start by listing your most popular drinks along with their prices and a short description of each one on your online menu.'
+  assert(long.length > 110)
+  assert.equal(
+    (await ask(long, 'List your best sellers with prices and descriptions.', 'en')).reply,
+    'List your best sellers with prices and descriptions.',
+  )
+})
+
+test('Voice validates the entire answer before shortening and never invents a missing action', async () => {
+  for (const result of [
+    { ...menuAnswer, reply: action + ' Can I help at https://example.com?' },
+    { ...menuAnswer, reply: action + ' I have saved your task. Need more help?' },
+    { ...menuAnswer, reply: action + ' Can I help you? Which drinks sell best?' },
+    { ...menuAnswer, reply: action + ' I cannot do that. Can you try again?' },
+    { ...menuAnswer, step: 'Visit https://example.com' },
+    { ...menuAnswer, step: '' },
+    { ...menuAnswer, reply: 'A'.repeat(171) },
+    { ...menuAnswer, reply: 'A'.repeat(111), step: 'B'.repeat(111) },
+  ]) {
+    const answer = await dialogue({ chat: async () => result }, menu, '', true, '', {}, 'en')
+    assert.equal(answer.guard, 'output', result.reply)
+    assert.equal(answer.step, '')
+  }
+})

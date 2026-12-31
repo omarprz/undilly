@@ -1,5 +1,23 @@
-import { translator } from './i18n.js'
+import { translator, languages } from './i18n.js'
 import { guardResponse, invalidOutput, refused, risk } from './safety.js'
+
+export const replyLimit = (voice) => (voice ? 110 : 170)
+
+// Only shorten fully validated output. Never cut a sentence or make a second model request.
+function spokenReply(reply, suggested, language) {
+  const limit = replyLimit(true)
+  if (reply.length <= limit) return reply
+  if (!suggested || suggested.includes('?')) return ''
+  if (reply.endsWith('?')) {
+    const segmenter = new Intl.Segmenter(languages[language]?.locale || 'es', { granularity: 'sentence' })
+    const sentences = Array.from(segmenter.segment(reply), ({ segment }) => segment.trim())
+    if (sentences.length === 2 && /[.!]$/.test(sentences[0]) && sentences[0].length <= limit)
+      return sentences[0]
+  }
+  // The step is the same action without the conversational framing.
+  return suggested.length <= limit ? suggested : ''
+}
+
 // An obstacle is context for the coach, not a task the user chose.
 const uncertain = (text) =>
   /(?:^|\s)(?:i (?:can['’]t|cannot|don['’]t|am stuck)|i['’]m stuck|but|because|not sure|no s[eé]|no puedo|no tengo|me cuesta|me frena|me da miedo|pero|aunque|porque)(?=[\s,.:;!?]|$)/iu.test(
@@ -77,7 +95,7 @@ export async function dialogue(
     if (
       typeof reply !== 'string' ||
       !reply.trim() ||
-      reply.length > (voice ? 110 : 170) ||
+      reply.length > replyLimit(false) ||
       typeof step !== 'string' ||
       step.length > 150 ||
       (reply.match(/\?/g) || []).length > 1 ||
@@ -89,8 +107,10 @@ export async function dialogue(
       return guardResponse('output', language)
     // An empty step is intentional. Never turn a refusal or question into a task.
     const suggested = step.trim() && !uncertain(step) ? step.trim() : ''
+    const content = voice ? spokenReply(reply.trim(), suggested, language) : reply.trim()
+    if (!content || invalidOutput(content) || refused(content)) return guardResponse('output', language)
     return {
-      reply: reply.trim(),
+      reply: content,
       step: !suggested || context.pasoActual ? suggested : decision || suggested,
       local: false,
     }

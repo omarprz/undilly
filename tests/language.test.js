@@ -109,6 +109,17 @@ test('English and Spanish speech, coaching and chat requests stay isolated on th
   assert.equal(system.filter((s) => s.includes('español de México')).length, 2)
   assert(system.some((s) => s.includes('voice chat') && s.includes('Adjust the current step')))
   assert(system.some((s) => s.includes('charla de voz') && s.includes('ajustando')))
+  for (const call of calls.filter((c) => c.response_format)) {
+    const instruction = call.messages[0].content
+    assert.match(instruction, /110/)
+    assert.doesNotMatch(instruction, /170|\{replyLimit\}/)
+  }
+  for (const code of ['en', 'es']) {
+    await g.chat([{ role: 'user', content: 'Menu' }], '', false, '', {}, code)
+    const instruction = calls.at(-1).messages[0].content
+    assert.match(instruction, /170/)
+    assert.doesNotMatch(instruction, /110|\{replyLimit\}/)
+  }
   const voice = calls.filter((c) => c.model_id)
   assert.deepEqual(voice.map((c) => c.text).sort(), [en('voice.intro'), es('voice.intro')].sort())
   assert(voice.every((c) => c.model_id === 'eleven_multilingual_v2' && !c.language_code))

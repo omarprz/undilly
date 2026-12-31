@@ -1,3 +1,4 @@
+import { replyLimit } from './dialogue.js'
 import { supported } from './i18n.js'
 import es from './prompts/es.json' with { type: 'json' }
 import en from './prompts/en.json' with { type: 'json' }
@@ -100,7 +101,11 @@ export function gateway(version, request = fetch) {
         messages: [
           {
             role: 'system',
-            content: [prompt.chat, context.pasoActual && prompt.adjust, voice && prompt.voice]
+            content: [
+              prompt.chat.replace('{replyLimit}', String(replyLimit(voice))),
+              context.pasoActual && prompt.adjust,
+              voice && prompt.voice,
+            ]
               .filter(Boolean)
               .join(' '),
           },
