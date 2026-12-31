@@ -1,3 +1,4 @@
+import { invalidOutput, requireSafe, risk, refused } from './safety.js'
 import { collectProjects, projectKey } from './projects.js'
 export const obstacles = {
   lost: 'No sé por dónde empezar',
@@ -7,7 +8,8 @@ export const obstacles = {
 }
 // The UI owns the countdown. A generated suggestion must not start a second one.
 export function usableStep(step, task) {
-  if (typeof step !== 'string' || !step.trim() || step.length > 160) return false
+  if (typeof step !== 'string' || !step.trim() || step.length > 160 || invalidOutput(step) || refused(step))
+    return false
   if (
     /\b(?:minutos?|segundos|un segundo|horas?|mins?|segs?)\b|\b\d+\s*(?:h|m|s|min|seg|segundo)\b|\b\d{1,2}:\d{2}\b/i.test(
       step,
@@ -18,17 +20,13 @@ export function usableStep(step, task) {
 }
 export function stepFor({ task, why, block }, previous) {
   const resume = previous?.done && previous.next
-  let step =
-    'Escribe una frase que diga qué quedaría hecho al terminar. Haz el primer gesto de esa tarea.'
+  let step = 'Escribe una frase que diga qué quedaría hecho al terminar. Haz el primer gesto de esa tarea.'
   const actions = [
     [
       /presentaci.*(?:comercial|proyecto|ventas)|pitch/i,
       'Escribe en la primera diapositiva una frase que diga qué problema resuelve tu proyecto.',
     ],
-    [
-      /presentaci|diaposit/i,
-      'Abre una diapositiva en blanco y escribe la idea que quieres que recuerden.',
-    ],
+    [/presentaci|diaposit/i, 'Abre una diapositiva en blanco y escribe la idea que quieres que recuerden.'],
     [
       /tesis|estudi|examen|curso|inglés|leer|libro/i,
       'Abre el material y convierte el primer subtítulo en una pregunta. Intenta responderla en una línea.',
@@ -73,8 +71,11 @@ export function stepFor({ task, why, block }, previous) {
 }
 
 export async function propose(input, history, api) {
+  requireSafe(input.task, input.target, input.why)
   const project = collectProjects(history).find((p) => p.key === projectKey(input.task))
-  const previous = project?.latest?.record
+  const record = project?.latest?.record
+  // Old records predate screening. Never forward a flagged note to the model.
+  const previous = record && !risk(record.step, record.next) ? record : undefined
   const fallback = stepFor(
     input.target ? { ...input, task: input.target } : input,
     previous?.done && input.target ? null : previous,

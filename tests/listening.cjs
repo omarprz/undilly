@@ -15,7 +15,10 @@ const fs = require('node:fs'),
   )
   fs.writeFileSync(file, Buffer.from(await wav(frames, 16000).arrayBuffer()))
   const requests = []
-  let voiceTurns = 0,
+  let crisis = false,
+    generated = 0,
+    chats = 0,
+    voiceTurns = 0,
     calling = false
   const api = {
     info: async () => ({ connected: ['openrouter', 'elevenlabs'], sprite: '2' }),
@@ -23,11 +26,13 @@ const fs = require('node:fs'),
       requests.push(type)
       assert.equal(type, 'audio/wav')
       assert.equal(bytes.toString('ascii', 0, 4), 'RIFF')
+      if (crisis) return 'Estoy en crisis y necesito ayuda urgente'
       if (calling)
         return ++voiceTurns === 1 ? 'Me cuesta terminar la presentación.' : 'Que le puedo ahorrar tiempo.'
       return requests.length === 1 ? 'una presentación comercial' : 'de mi proyecto. ¡SUSCRÍBETE!'
     },
     chat: async (turns, project, voice) => {
+      chats++
       assert(voice)
       return {
         reply:
@@ -39,6 +44,7 @@ const fs = require('node:fs'),
     },
     plan: async () => 'Toma cinco minutos para respirar profundamente y relaja tu mente.',
     speak: async (text) => {
+      generated++
       const characters = [...text]
       const scale = 1.3 / characters.length
       return {
@@ -171,6 +177,28 @@ const fs = require('node:fs'),
     await click('hangup')
     assert.equal(await p.evaluate(() => window.streams[1].getAudioTracks()[0].readyState), 'ended')
     assert.equal(voiceTurns, 2)
+    const before = { generated, chats }
+    await p.fill('#thought', 'Quiero compartir mi contraseña por correo')
+    await click('send')
+    await p.waitForSelector('#panel [role=alert]')
+    assert.match(await p.innerText('#panel [role=alert]'), /Por tu privacidad/)
+    assert.doesNotMatch(await p.innerText('#thread'), /Quiero compartir/)
+    assert.equal(await p.locator('[data-do=convert]').count(), 0)
+    assert.equal(await p.inputValue('#thought'), '')
+    crisis = true
+    await click('startVoice')
+    await p.waitForSelector('#panel .support')
+    assert.match(await p.innerText('.support'), /servicios de emergencia/)
+    assert.equal(await p.locator('#callBar, #thought, .proposal, [data-do=convert]').count(), 0)
+    assert.equal(await p.evaluate(() => window.streams.at(-1).getAudioTracks()[0].readyState), 'ended')
+    assert.deepEqual({ generated, chats }, before)
+    await click('restartChat')
+    await p.fill('#thought', 'Estoy en una crisis')
+    await click('send')
+    await p.waitForSelector('.support')
+    assert.deepEqual({ generated, chats }, before)
+    await click('restartChat')
+    assert.equal(await p.locator('#thread .user').count(), 0)
     assert.deepEqual(dialogs, [])
     await plain()
     assert.deepEqual(errors, [])

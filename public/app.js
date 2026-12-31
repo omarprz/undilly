@@ -105,6 +105,10 @@ async function call(path, data, audio = false, signal) {
     const result = await response.json()
     if (result.error === 'budget' && result.budget) state.budget = result.budget
   }
+  if (response.status === 422) {
+    const detail = await response.json().catch(() => null)
+    if (detail?.guard) throw Object.assign(Error('guard'), { detail })
+  }
   if (!response.ok) throw Error(String(response.status))
   const result = await response.json()
   if (data && result.revision && result.revision !== state?.revision) changes?.postMessage('update')
@@ -292,6 +296,7 @@ async function speak(text, session = null) {
     end()
     if (session) leaveVoice()
     autoVoice = false
+    if (e.detail) return showGuard(e.detail)
     toast(
       e.message === '402'
         ? demoNotice()
@@ -352,6 +357,7 @@ async function dictate(button) {
     stopping = false,
     failed = false,
     daily = false,
+    blocked = null,
     full = false,
     level = 0
   let rawText = ''
@@ -378,7 +384,14 @@ async function dictate(button) {
     const index = jobs.length
     jobs.push(
       call('listen', blob, true)
-        .then(({ transcript }) => {
+        .then((result) => {
+          if (blocked) return
+          if (result.guard) {
+            blocked = result
+            void stop()
+            return
+          }
+          const { transcript } = result
           pieces[index] = transcript.trim()
           showText()
         })
@@ -432,6 +445,11 @@ async function dictate(button) {
       button.disabled = false
       mood('idle')
       if (!document.hidden) target.focus({ preventScroll: true })
+    }
+    if (blocked) {
+      target.value = original
+      target.dispatchEvent(new Event('input', { bubbles: true }))
+      return showGuard(blocked)
     }
     if (rawText && rawText.length <= target.maxLength && rawText !== target.value) {
       const recover = document.createElement('button')
@@ -1065,13 +1083,18 @@ function displayWorkspace() {
     panel.innerHTML = ui.review(t, state.active, state.profile.goal)
   } else if (view === 'chat') {
     message(
-      chat.adjustId
-        ? 'Podemos ajustar tu paso. Tú eliges si quieres cambiarlo.'
-        : chat.turns.length
-          ? 'Podemos pensar juntos en tu siguiente paso.'
-          : 'Cuéntame lo que tienes en mente. Vamos paso a paso.',
+      chat.guard
+        ? chat.guard.guard === 'crisis'
+          ? 'Tu seguridad es lo primero.'
+          : 'Podemos reformularlo juntos.'
+        : chat.adjustId
+          ? 'Podemos ajustar tu paso. Tú eliges si quieres cambiarlo.'
+          : chat.turns.length
+            ? 'Podemos pensar juntos en tu siguiente paso.'
+            : 'Cuéntame lo que tienes en mente. Vamos paso a paso.',
     )
     panel.innerHTML = ui.chatBox(chat, available('elevenlabs'), available('openrouter'), !!voiceSession)
+    if (chat.guard?.guard === 'crisis') return true
     if (voiceSession) {
       $('thread').scrollTop = $('thread').scrollHeight
       return true
@@ -1189,9 +1212,10 @@ async function handleSpeech(session, blob) {
   if (voiceSession !== session) return
   setCallPhase(session, 'processing')
   try {
-    const { transcript } = await call('listen', blob, true, session.abort.signal)
+    const result = await call('listen', blob, true, session.abort.signal)
     if (session !== voiceSession) return
-    const text = reviewDictation(transcript.trim())
+    if (result.guard) return showGuard(result)
+    const text = reviewDictation(result.transcript.trim())
     if (!text) {
       toast('No entendí esa frase. ¿Puedes repetirla?')
       return readyForTurn(session)
@@ -1264,6 +1288,32 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && voiceSession) leaveVoice('Conversación de voz terminada.')
 })
 
+function showGuard(detail) {
+  silence()
+  if (view === 'chat' && chat) {
+    // Keep a blocked turn out of later requests and hide any previous task proposal.
+    chat.guard = detail
+    chat.text = chat.step = ''
+    chat.minutes = null
+    if (voiceSession) leaveVoice()
+    else render()
+    return
+  }
+  if (detail.guard !== 'crisis') return toast(detail.reply)
+  const dialog = document.createElement('dialog')
+  dialog.className = 'safetyDialog'
+  dialog.setAttribute('aria-label', 'Apoyo inmediato')
+  const p = document.createElement('p')
+  p.textContent = detail.reply
+  const close = document.createElement('button')
+  close.className = 'primary'
+  close.textContent = 'Cerrar'
+  close.onclick = () => dialog.close()
+  dialog.onclose = () => dialog.remove()
+  dialog.append(p, close)
+  document.body.append(dialog)
+  dialog.showModal()
+}
 async function sendChat(session = null, spoken = '') {
   const text = session ? spoken : $('thought').value.trim()
   if (!text) {
@@ -1277,7 +1327,7 @@ async function sendChat(session = null, spoken = '') {
   if (!session) $('thought').readOnly = true
   const pending = document.createElement('p')
   pending.className = 'user'
-  pending.textContent = text
+  pending.textContent = 'Enviando…'
   const thread = $('thread')
   const typing = document.createElement('p')
   typing.className = 'typing'
@@ -1299,6 +1349,8 @@ async function sendChat(session = null, spoken = '') {
       session?.abort.signal,
     )
     if (session && session !== voiceSession) return
+    if (answer.guard) return showGuard(answer)
+    chat.guard = null
     chat.turns = [...turns, { role: 'assistant', content: answer.reply }].slice(-20)
     if (!session) chat.text = ''
     chat.local = answer.local
@@ -1546,6 +1598,7 @@ function render() {
 function renderPage() {
   void showAvatar(state.companion.avatar)
   voiceLabel()
+  document.querySelector('[data-do=speak]').hidden = view === 'chat' && !!chat?.guard
   silence()
   clearInterval(timer)
   const { active: a, history: h } = state
@@ -1869,6 +1922,7 @@ async function action(b) {
     if (op !== 'snooze') leaveVoice()
   }
   if (op === 'startVoice') {
+    if (chat?.guard?.guard === 'crisis') return
     if ($('thought')) chat.text = $('thought').value
     void startVoice()
     return
@@ -1930,6 +1984,7 @@ async function action(b) {
     if (op === 'enable' || op === 'disable') return await togglePush(op === 'enable')
     if (op === 'review') return review(b.dataset.id)
     if (op === 'applyStep') {
+      if (chat.guard) return
       if (!chat.adjustId || !chat.step || chat.adjustId !== a?.id || a.started || chat.original !== a.step)
         return toast('El paso cambió. Vuelve a tu sesión para revisarlo.')
       state = { ...state, ...(await call('refine', { step: chat.step })) }
@@ -1939,6 +1994,7 @@ async function action(b) {
     }
     if (op === 'send') return await sendChat()
     if (op === 'convert') {
+      if (chat.guard) return
       model = {
         title: chat.step || chat.text.trim().slice(0, 160),
         project: chat.project,
@@ -2076,6 +2132,7 @@ async function action(b) {
       silence()
       return await speak(sample)
     }
+    if (op === 'speak' && view === 'chat' && chat.guard) return
     if (op === 'speak') return await speak(spokenText())
     if (op === 'settings') {
       silence()
@@ -2184,6 +2241,7 @@ async function action(b) {
     if (['block', 'plan', 'start', 'finish', 'done', 'smaller'].includes(op) || op.startsWith('resume'))
       narrate()
   } catch (err) {
+    if (err.detail) return showGuard(err.detail)
     if (err.message === '403' && op === 'link')
       return toast('Código incorrecto o vencido. Genera otro desde la terminal.')
     if (err.message === 'daily') return toast(dailyNotice)

@@ -295,6 +295,7 @@ export function workspace({ esc, label, btn }) {
   }
   function chatBox(chat, voice, listen, active) {
     const lines = chat.turns
+    const crisis = chat.guard?.guard === 'crisis'
     const voiceReady = voice && listen
     const back = { home: 'Mis tareas', history: 'Mis metas', review: 'Mi tarea', focus: 'Mi paso' }[
       chat.origin
@@ -307,11 +308,21 @@ export function workspace({ esc, label, btn }) {
           ? '¿En qué te gustaría avanzar con esta meta?'
           : '¿Qué te gustaría lograr y qué se te está haciendo difícil?'
     const context = chat.title || (chat.project ? projectTitle(chat.project) : '')
-    return (
+    const top =
       '<div class="line chatTop">' +
       btn('exitChat', '← ' + back, 'minor') +
-      (lines.length ? btn('restartChat', 'Nueva charla', 'minor') : '') +
-      '</div><h1>' +
+      (lines.length || chat.guard ? btn('restartChat', 'Nueva charla', 'minor') : '') +
+      '</div>'
+    if (crisis)
+      return (
+        top +
+        '<h1>Estoy contigo<em>.</em></h1><p class="support" role="alert">' +
+        esc(chat.guard.reply) +
+        '</p>'
+      )
+    return (
+      top +
+      '<h1>' +
       (chat.adjustId ? 'Ajustemos el paso' : active ? 'Hablemos' : 'Chatea') +
       '<em>.</em></h1>' +
       '<div class="modeSwitch" role="group" aria-label="Cómo conversar">' +
@@ -339,10 +350,11 @@ export function workspace({ esc, label, btn }) {
         ? '<div class="currentStep"><small>Paso actual</small>' + esc(chat.original) + '</div>'
         : '') +
       '<div id="thread" role="log">' +
-      (lines.length ? '' : '<p>' + opening + '</p>') +
+      (lines.length || chat.guard ? '' : '<p>' + opening + '</p>') +
       lines.map((t) => '<p class="' + t.role + '">' + esc(t.content) + '</p>').join('') +
       '</div>' +
-      (chat.local ? '<small>Guía básica disponible. Puedes seguir escribiendo.</small>' : '') +
+      (chat.guard ? '<p role="alert">' + esc(chat.guard.reply) + '</p>' : '') +
+      (chat.local && !chat.guard ? '<small>Guía básica disponible. Puedes seguir escribiendo.</small>' : '') +
       (chat.adjustId && chat.step
         ? '<div class="stepOffer">' +
           (lines.at(-1)?.content.trim() === chat.step.trim()
@@ -360,7 +372,7 @@ export function workspace({ esc, label, btn }) {
         : '<div class="writeBox"><textarea aria-label="Escribe tu mensaje" id="thought" maxlength="320" rows="2" placeholder="Escribe tu mensaje…">' +
           esc(chat.text) +
           '</textarea><button class="sendText" data-do="send" aria-label="Enviar" title="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div>') +
-      (chat.adjustId
+      (chat.adjustId || chat.guard
         ? ''
         : chat.step
           ? '<div class="proposal"><small>Tu siguiente paso</small><b>' +

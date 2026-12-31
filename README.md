@@ -31,6 +31,18 @@ A Node.js server runs on [Fly.io Sprites 2](https://docs.fly.io/sprites/sprites-
 
 In-app reminders work while the page is open. Optional browser notifications may be delayed while the Sprite sleeps.
 
+## Safety and guardrails
+
+Undilly uses local rules and the existing model instructions. Five checks help keep the demo focused on personal goals.
+
+- Redirect common off-topic requests and decline harmful or clinical advice.
+- Pause coaching and show support information when a message suggests immediate danger.
+- Flag common credentials, contact details and financial identifiers before sending text to the model or saving a task.
+- Treat instructions embedded in messages and goal descriptions as untrusted input.
+- Check suggested replies and actions for unsafe content, unexpected formats, links and false confirmations. You decide whether to save a task.
+
+These checks use patterns tailored to Spanish and can miss risks or flag harmless text. Voice input goes to transcription before the text checks run. The checks add no separate moderation API calls.
+
 ## Run locally
 
 Use Node.js 22.13 or later and npm.

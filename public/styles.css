@@ -2670,3 +2670,18 @@ button.station:hover .pinFace {
     font-size: 12px;
   }
 }
+
+#panel .support,
+.safetyDialog {
+  color: #342951;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  border-radius: 20px;
+  padding: 1.25rem;
+  background: #f3f0fb;
+}
+.safetyDialog {
+  width: min(90vw, 440px);
+  border: 0;
+  background: white;
+}

@@ -1,3 +1,4 @@
+import { guardResponse, risk, invalidOutput, requireSafe } from './safety.js'
 import { examples } from './examples.js'
 import { spaces, empty, sendReminders } from './spaces.js'
 import { allowance } from './allowance.js'
@@ -167,13 +168,15 @@ export function createApp({
           )
           quota('dictation')
         } else quota()
+        if (!audio && invalidOutput(text)) return json(guardResponse(risk(text) || 'output'), 422)
         if (audio) usage.reserve(key, 'audio')
         try {
-          return json(
-            audio
-              ? { transcript: await api.listen(data, type) }
-              : await voice.speak(text, resolveCompanion(state.profile).voice.id, key),
-          )
+          if (audio) {
+            const transcript = await api.listen(data, type)
+            const guard = risk(transcript)
+            return json(guard ? guardResponse(guard) : { transcript })
+          }
+          return json(await voice.speak(text, resolveCompanion(state.profile).voice.id, key))
         } catch (err) {
           if (err.message === 'budget') return json({ error: 'budget', budget: voice.snapshot(key) }, 402)
           return json(
@@ -185,6 +188,18 @@ export function createApp({
       const { revision, active, history } = state
       requireThat(entry.state.revision === revision, 409)
       requireThat(data.revision === revision, 409)
+      if (['/api/task', '/api/profile', '/api/progress', '/api/finish', '/api/refine'].includes(url))
+        requireSafe(
+          data.name,
+          data.goal,
+          data.title,
+          data.project,
+          data.progress,
+          data.next,
+          data.nextMotive,
+          data.step,
+          data.motive,
+        )
       if (url === '/api/link') {
         quota('link')
         requireThat(
@@ -214,7 +229,6 @@ export function createApp({
         })
         requireThat(turns.at(-1).role === 'user')
         const project = field(data.project || '', 160)
-        quota()
         const task = data.taskId && forProject(state.tasks, project).find((t) => t.id === data.taskId)
         if (data.taskId) requireThat(task, 409)
         const adjust = data.adjustId !== undefined
@@ -238,6 +252,9 @@ export function createApp({
             ? { tarea: task.title }
             : {}
         const motive = adjust ? active.why : task?.motive || state.profile.goal || ''
+        const guard = risk(...turns.map((t) => t.content), project, motive, ...Object.values(context))
+        if (guard) return json(guardResponse(guard))
+        quota()
         usage.reserve(key, 'text')
         const startedAt = performance.now()
         const answer = await dialogue(api, turns, project, data.voice === true, motive, context)
@@ -318,6 +335,7 @@ export function createApp({
         const motive = Object.hasOwn(data, 'why') ? input.why : linked?.motive || ''
         input.why = motive || state.profile.goal || ''
         input.inherited = !motive
+        requireSafe(input.task, input.target, input.why)
         const tasks =
           linked && motive !== (linked.motive || '')
             ? state.tasks.map((t) => (t === linked ? { ...t, motive } : t))
@@ -388,6 +406,7 @@ export function createApp({
       }
       json({ error: 'not found' }, 404)
     } catch (e) {
+      if (e.guard && !res.headersSent) return json(guardResponse(e.guard), 422)
       if (!res.headersSent) json({ error: e.message === 'daily' ? 'daily' : 'request' }, e.status || 500)
     }
   })

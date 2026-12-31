@@ -1,3 +1,4 @@
+import { guardResponse, invalidOutput, refused, risk } from './safety.js'
 // An obstacle is context for the coach, not a task the user chose.
 const uncertain = (text) =>
   /(?:^|\s)(?:no s[eé]|no puedo|no tengo|me cuesta|me frena|me da miedo|pero|aunque|porque)(?=[\s,.:;!?]|$)/iu.test(
@@ -31,17 +32,39 @@ function chosenAction(turns) {
   return ''
 }
 export async function dialogue(api, turns, project, voice = false, motive = '', context = {}) {
-  const decision = chosenAction(turns)
+  const guard = risk(...turns.map((t) => t.content), project, motive, ...Object.values(context))
+  if (guard) return guardResponse(guard)
+  const choice = chosenAction(turns)
+  const decision = choice && !invalidOutput(choice) ? choice : ''
+  let received = false
   let result
   try {
     result = await api.chat(turns, project, voice, motive, context)
-  } catch {}
-  if (typeof result?.reply === 'string' && result.reply.trim() && result.reply.length <= 400) {
-    const step =
-      typeof result.step === 'string' && !uncertain(result.step) ? result.step.trim().slice(0, 160) : ''
+    received = true
+  } catch (error) {
+    if (error instanceof SyntaxError) return guardResponse('output')
+  }
+  if (received) {
+    const reply = result?.reply
+    const step = result?.step
+    if (
+      typeof reply !== 'string' ||
+      !reply.trim() ||
+      reply.length > (voice ? 110 : 170) ||
+      typeof step !== 'string' ||
+      step.length > 150 ||
+      (reply.match(/\?/g) || []).length > 1 ||
+      invalidOutput(reply) ||
+      invalidOutput(step) ||
+      refused(reply) ||
+      refused(step)
+    )
+      return guardResponse('output')
+    // An empty step is intentional. Never turn a refusal or question into a task.
+    const suggested = step.trim() && !uncertain(step) ? step.trim() : ''
     return {
-      reply: result.reply.trim(),
-      step: context.pasoActual ? step || decision : decision || step,
+      reply: reply.trim(),
+      step: !suggested || context.pasoActual ? suggested : decision || suggested,
       local: false,
     }
   }
@@ -60,9 +83,7 @@ export async function dialogue(api, turns, project, voice = false, motive = '', 
   const user = turns.filter((x) => x.role === 'user')
   const text = user.map((x) => x.content).join(' ')
   const presentation = /presentaci[oó]n|diapositiva/i.test(text + ' ' + project)
-  const step = presentation
-    ? 'Escribir la idea principal de la presentación'
-    : project || (uncertain(user[0].content) ? '' : user[0].content.slice(0, 160))
+  const step = presentation ? 'Escribir la idea principal de la presentación' : ''
   const replies = [
     presentation
       ? 'Pensemos en quien verá tu presentación. ¿Qué te gustaría que hiciera después de verla?'
